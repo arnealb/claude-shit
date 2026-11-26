@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# start-panel — start Arne's control panel (server.py) in this terminal; Ctrl+C stops it.
+set -euo pipefail
+
+dir="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+port="${PANEL_PORT:-7777}"
+
+if curl -fsS -o /dev/null --max-time 2 "http://127.0.0.1:${port}/api/state" 2>/dev/null; then
+  echo "panel draait al op http://127.0.0.1:${port}"
+  exit 0
+fi
+
+cd "$dir"
+exec python3 server.py

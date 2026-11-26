@@ -1,0 +1,137 @@
+---
+name: panel
+description: Posten naar Arne's lokale control panel met de `panel` CLI, zodat hij per ticket ziet waar het staat. Gebruik in elke sessie die aan een ticket werkt — planner, orchestrator, implementatie (build) of code review — of als Arne een rol noemt ("jij bent de orchestrator", "implementatie-sessie voor 03") of naar het panel verwijst.
+---
+
+# Panel — posten naar het prikbord
+
+Arne's control panel (`http://127.0.0.1:7777`) is een prikbord: per ticket zes kolommen,
+in elke kolom een lijst vrije posts. Het panel genereert niets en stuurt niets aan; wat
+erin staat, schrijf jij. Deze skill voegt alleen het posten toe aan de werkwijze die je
+al volgt — de werkafspraken in de README en ORCHESTRATOR.md van de ticketmap gaan voor.
+
+## Welke rol ben jij?
+
+Lees alleen het bestand van je eigen rol:
+
+| Rol | Herken je aan | Lees |
+|---|---|---|
+| Planner | Arne werkt met je een feature of bug uit tot tickets | `roles/planner.md` |
+| Orchestrator | Je bouwt niets; je schrijft prompts en checkt plannen, builds en reviews | `roles/orchestrator.md` |
+| Implementatie | Je draait in een ticket-worktree en bouwt één ticket | `roles/implementation.md` |
+| Code review | Je draait na `/clear` in een ticket-worktree en reviewt de build | `roles/review.md` |
+
+Twijfel je, vraag het Arne in één regel.
+
+## De CLI
+
+```
+panel ticket <id> --title "…" --feature <feature-branch> --file <pad naar ticket.md> --summary "- …"
+panel post <kolom> [<id>] --state busy|you|done --by <rol> <<'EOF'
+<kopregel>
+- <bullet>
+EOF
+panel post <kolom> [<id>] --state busy --by <rol> -m "<kopregel>"   # alleen een kopregel
+panel show [<id>]        # alles wat er voor een ticket gepost is, posts genummerd per kolom
+panel unpost <kolom> [<id>] [--nr N | --all]   # default: de laatste post in die kolom
+```
+
+Elk commando neemt ook `--repo <naam>`; zie hieronder wanneer je dat nodig hebt.
+
+## Repo en ticket-id
+
+Arne werkt in meerdere repos tegelijk, en daar kan elk een ticket `03` hebben. Een
+ticket in het panel is daarom **repo + id** (`genai-taxie/03`), en het panel groepeert
+per repo.
+
+- **Repo** = de mapnaam van de hoofdcheckout van de repo (bv. `genai-taxie`). `panel`
+  vindt die zelf, zowel in de hoofdcheckout als in elke worktree ervan — ook als de
+  worktree elders staat (`~/orca/workspaces/genai-taxie/03`).
+- **Ticket-id** = de naam van de worktree (`03`, `eval-metrics-cleanup`). In de worktree
+  vindt `panel` die zelf; in de hoofdcheckout of elders geef je het id altijd op.
+- **Sta je buiten de repo** (een andere map, een andere repo), geef dan `--repo <naam>`
+  op. Zonder repo weigert `panel` met een fout; gok nooit een naam, kijk met `panel show`
+  welke repos er al staan.
+- `panel show` zonder id toont alle tickets van alle repos; `panel show <id>` toont het
+  ticket in de repo waar je staat (of `--repo`).
+
+**Iets verkeerd gepost** (verkeerde kolom, verkeerd ticket, verkeerde tekst)? Verwijder
+het met `unpost` en post het opnieuw, op de juiste plek. Verwijder alleen je eigen posts,
+behalve als Arne iets anders vraagt — check met `panel show <id>` welk nummer het is.
+
+**Kolommen** — post in de kolom van de stap waar je mee bezig bent:
+
+| kolom | wat erin hoort | wie post er meestal |
+|---|---|---|
+| `plan` | het plan, vragen vóór het bouwen, Arne's antwoorden erop | implementatie, orchestrator |
+| `impl` | voortgang, vragen tijdens het bouwen, het eindrapport | implementatie |
+| `impl-ok` | oordeel over de build + de review prompt | orchestrator |
+| `review` | review findings, vragen, welke fixes gedaan zijn | review |
+| `review-ok` | oordeel over de review en de fixes | orchestrator |
+| `commit` | commit message-bestand en de commands om te committen en mergen | orchestrator |
+
+**State** — bepaalt alleen de kleur van de cel:
+- `busy` — je bent ermee bezig (blauw)
+- `you` — Arne is aan de beurt: een vraag, een plan, een rapport, iets om te kopiëren (oranje)
+- `done` — afgerond, niemand hoeft iets (neutraal)
+
+## Een post is een update, geen verslag
+
+Arne moet in een paar seconden zien wat er gebeurt. Een post heeft precies deze vorm,
+en `panel` weigert alles wat er niet in past:
+
+- **Kopregel** (verplicht, één regel, max 100 tekens): wat er gebeurde, en als Arne aan
+  de beurt is wat hij moet doen — `<wat> — <wat Arne moet doen>`.
+- **Bullets** (optioneel, max 5, elk `- ` en max 100 tekens): het korte overzicht.
+  Feiten, keuzes, vragen. Geen doorlopende zinnen, geen uitleg.
+- **Kopieerblokken** (optioneel): een ```-blok met een label erachter (```review prompt).
+  In het panel wordt dat alleen een knop "kopieer <label>"; de inhoud staat er niet.
+  Gebruik ze voor alles wat Arne moet plakken (prompts, commands), één blok per keer
+  plakken.
+
+Losse alinea's of tekst tussen de bullets kunnen niet. `code` in een regel mag.
+
+    panel post review --state you --by review <<'EOF'
+    3 findings — jouw keuze welke ik fix
+    - HIGH `intent.py:88` client blijft half open na annulering → fixen
+    - MED `intent.py:21` timeout niet doorgegeven → fixen
+    - LOW docstring verouderd → laten
+    EOF
+
+    panel post impl-ok 03 --state you --by orchestrator <<'EOF'
+    Build akkoord — start de review met de prompt
+    - diff klopt met het ticket, geen scope creep
+    - 2058 tests groen
+    ```review prompt
+    /mattpocock-skills:code-review …
+    ```
+    EOF
+
+Goede kopregels:
+- `Leest ticket en code` (busy)
+- `Plan klaar: 3 bestanden, geen schema-wijziging — jouw ok nodig`
+- `Vraag: echte run nodig (~€2) — ja of nee?`
+- `Build klaar en gestaged, 2058 tests groen — klaar voor check`
+
+De uitleg, het volledige plan, de redenering: die geef je in de chat. Het panel is de
+samenvatting ervan.
+
+## Regels voor elke rol
+
+- **Post automatisch.** Arne zegt niet "schrijf naar het panel". Post op de momenten uit
+  je rolbestand, als deel van de stap zelf.
+- **Kort.** Kopregel + max 5 bullets (zie hierboven). Past het niet, dan hoort het in
+  de chat, niet in het panel.
+- **Wacht je op Arne, maak het begrijpelijk zonder context:** eerst wat de stap
+  oplevert, dan elke beslissing als genummerde vraag met voorstel (`V1: …? → voorstel: ja`),
+  en geen term zonder een paar woorden uitleg. De precieze vorm staat in je rolbestand.
+- **Elke keer dat je stopt en op Arne wacht, post je met `--state you`.** Ga je daarna
+  verder, zet wat Arne besliste in je kopregel of eerste bullet ("Arne: ja op de set").
+- **Posten is geen go-ahead.** Het panel vervangt nooit Arne's expliciete ja.
+- **Het ticket is repo + id** (zie "Repo en ticket-id"). In de ticket-worktree laat je
+  beide weg; daarbuiten geef je het id op, en buiten de repo ook `--repo`.
+- **Altijd `--by`** met je rol: `planner`, `orchestrator`, `impl`, `review`.
+- **Tekst via stdin met `<<'EOF'`** (met quotes, zodat `$` en backticks niet door de
+  shell gaan), of kort met `-m "…"`. Schrijf geen bestanden in de worktree om te posten.
+- **Faalt `panel`** (server niet bereikbaar, fout), zeg dat in één regel tegen Arne en ga
+  door met wat hij vroeg. Start de server niet zelf.

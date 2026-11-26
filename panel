@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""panel — post to Arne's local control panel (http://127.0.0.1:7777).
+
+The panel is a notice board: per ticket six columns, each a list of free-text posts.
+A ticket is unique per repo + id. The repo is the folder name of the repo's main
+checkout, detected in the main checkout and in every worktree; outside a repo, pass
+--repo. In a ticket worktree the id defaults to the worktree's folder name.
+
+    panel ticket 03 --title "Eén timeout-reden" --feature feat/intent-classifier --file <ticket.md>
+    panel post plan --state you --by impl <<'EOF'
+    Plan klaar — jouw ok nodig
+    - 3 bestanden: classifier.py, prompts.py, test_classifier.py
+    - vraag: timeout naar 10s of laten?
+    EOF
+    panel post impl --state busy --by impl -m "Bezig met classifier.py"
+
+Een post is een update: één kopregel (max 100 tekens), max 5 bullets ("- …", elk max
+100 tekens) en optioneel ```label-blokken die in het panel een kopieerknop worden.
+    panel merged 03
+    panel show [03]                 # buiten de repo: panel show 03 --repo genai-taxie
+
+Kolommen: plan, impl, impl-ok, review, review-ok, commit
+State:    busy (sessie bezig) · you (Arne's beurt) · done
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+URL = os.environ.get("PANEL_URL", "http://127.0.0.1:7777").rstrip("/")
+COLUMNS = ["plan", "impl", "impl-ok", "review", "review-ok", "commit"]
+STATES = ["busy", "you", "done"]
+
+
+def git(*args):
+    try:
+        out = subprocess.run(["git", *args], capture_output=True, text=True, check=True)
+        return out.stdout.strip() or None
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return None
+
+
+def checkouts():
+    """(main checkout, current checkout) of the repo we are in; (None, None) outside git."""
+    top, porcelain = git("rev-parse", "--show-toplevel"), git("worktree", "list", "--porcelain")
+    if not top or not porcelain:
+        return None, None
+    return Path(porcelain.splitlines()[0].removeprefix("worktree ")).resolve(), Path(top).resolve()
+
+
+def repo_name():
+    """Folder name of the repo's main checkout, also from inside a linked worktree."""
+    main, _ = checkouts()
+    return main.name if main else None
+
+
+def worktree_name():
+    """Folder name of the current linked worktree; None in a main checkout or outside git."""
+    main, top = checkouts()
+    return None if not top or main == top else top.name
+
+
+def request(method, path, body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(URL + path, data=data, method=method, headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            return json.loads(resp.read())
+    except urllib.error.HTTPError as e:
+        sys.exit(f"panel: {json.loads(e.read()).get('error', e)}")
+    except urllib.error.URLError:
+        sys.exit(f"panel: server niet bereikbaar op {URL} (draait server.py?)")
+
+
+def parse_post(raw):
+    """Headline, "- " bullets and ```label blocks; anything else is refused."""
+    text, bullets, copy, block = None, [], [], None
+    for line in raw.strip("\n").splitlines():
+        if block is not None:
+            if line.strip().startswith("```"):
+                copy.append({"label": block["label"], "text": "\n".join(block["lines"])})
+                block = None
+            else:
+                block["lines"].append(line)
+        elif line.strip().startswith("```"):
+            block = {"label": line.strip()[3:].strip() or "kopieer", "lines": []}
+        elif not line.strip():
+            continue
+        elif text is None:
+            text = line.strip()
+        elif line.lstrip().startswith(("- ", "* ")):
+            bullets.append(line.lstrip()[2:].strip())
+        else:
+            sys.exit("panel: een post is één kopregel, daaronder '- ' bullets en ```-blokken; "
+                     f"deze regel past daar niet in: {line.strip()[:60]!r}")
+    if block is not None:
+        sys.exit(f"panel: ```-blok '{block['label']}' is niet afgesloten")
+    return {"text": text or "", "bullets": bullets, "copy": copy}
+
+
+def show(state, repo, tid):
+    tickets = state["tickets"]
+    if tid:
+        if not repo:
+            sys.exit("panel: geen repo — draai dit in de repo of geef --repo op")
+        t = tickets.get(f"{repo}/{tid}")
+        if not t:
+            sys.exit(f"panel: ticket {repo}/{tid} bestaat niet")
+        print(f"{t['repo']}/{t['id']} — {t.get('title', '')}  [{t.get('feature', '-')}]" + ("  (merged)" if t.get("merged") else ""))
+        if t.get("ticket_file"):
+            print(f"ticket: {t['ticket_file']}")
+        for col in COLUMNS:
+            for nr, p in enumerate(t["cols"].get(col, []), 1):
+                by = f" {p['by']}" if p.get("by") else ""
+                print(f"\n── {col} #{nr} · {p['state']}{by}")
+                print(p["text"])
+                for b in p.get("bullets", []):
+                    print(f"- {b}")
+                for c in p.get("copy", []):
+                    print(f"```{c['label']}\n{c['text']}\n```")
+        return
+    shown = sorted((t for t in tickets.values() if not repo or t["repo"] == repo),
+                   key=lambda t: (t["repo"], t.get("feature", ""), t["id"]))
+    current = None
+    for t in shown:
+        if t["repo"] != current:
+            current = t["repo"]
+            print(f"\n{current}")
+        last = max(((p["ts"], col, p["state"]) for col, ps in t["cols"].items() for p in ps), default=None)
+        where = f"{last[1]}:{last[2]}" if last else "-"
+        flag = " (merged)" if t.get("merged") else ""
+        print(f"  {t.get('feature', '-'):30} {t['id']:24} {where:16} {t.get('title', '')}{flag}")
+
+
+def main():
+    p = argparse.ArgumentParser(prog="panel", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    t = sub.add_parser("ticket", help="ticket registreren of bijwerken")
+    t.add_argument("id", nargs="?")
+    t.add_argument("--title")
+    t.add_argument("--feature", help="feature-branch waar het ticket in gemerged wordt")
+    t.add_argument("--file", help="pad naar het ticketbestand (wordt absoluut opgeslagen)")
+    t.add_argument("--summary", help="kort overzicht van het ticket in bullets; '-' leest stdin")
+
+    s = sub.add_parser("post", help="een post in een kolom zetten")
+    s.add_argument("col", choices=COLUMNS)
+    s.add_argument("id", nargs="?")
+    s.add_argument("--state", required=True, choices=STATES)
+    s.add_argument("--by", help="wie post er (bv. orchestrator, impl, review)")
+    s.add_argument("-m", "--message", help="de tekst; zonder -m wordt stdin gelezen")
+
+    u = sub.add_parser("unpost", help="post(s) uit een kolom verwijderen (default: de laatste)")
+    u.add_argument("col", choices=COLUMNS)
+    u.add_argument("id", nargs="?")
+    which = u.add_mutually_exclusive_group()
+    which.add_argument("--nr", type=int, help="nummer van de post, zoals `panel show <id>` het toont")
+    which.add_argument("--all", action="store_true", help="alle posts in de kolom")
+
+    for name, help_ in (("merged", "ticket als gemerged markeren"), ("remove", "ticket verwijderen"),
+                        ("show", "tonen; zonder id alle tickets, met --repo alleen die repo")):
+        sub.add_parser(name, help=help_).add_argument("id", nargs="?")
+
+    for sp in sub.choices.values():
+        sp.add_argument("--repo", help="naam van de repo (default: de mapnaam van de hoofdcheckout)")
+
+    args = p.parse_args()
+
+    if args.cmd == "show":
+        return show(request("GET", "/api/state"), args.repo or (repo_name() if args.id else None), args.id)
+
+    repo = args.repo or repo_name()
+    if not repo:
+        sys.exit("panel: geen repo — draai dit in de repo (of een worktree ervan) of geef --repo op")
+    tid = args.id or worktree_name()
+    if not tid:
+        sys.exit("panel: geen ticket id — geef er een op of draai dit in een ticket-worktree")
+
+    body = {}
+    if args.cmd == "ticket":
+        summary = sys.stdin.read() if args.summary == "-" else args.summary
+        body = {"title": args.title, "feature": args.feature, "summary": summary and summary.strip()}
+        if args.file:
+            path = Path(args.file).expanduser().resolve()
+            if not path.is_file():
+                sys.exit(f"panel: ticketbestand {path} bestaat niet")
+            body["ticket_file"] = str(path)
+    elif args.cmd == "unpost":
+        body = {"col": args.col, "nr": args.nr, "all": args.all}
+    elif args.cmd == "post":
+        if args.message is None and sys.stdin.isatty():
+            sys.exit("panel: geef de tekst met -m of via stdin")
+        raw = args.message if args.message is not None else sys.stdin.read()
+        body = {"col": args.col, "state": args.state, "by": args.by, **parse_post(raw)}
+
+    request("POST", f"/api/tickets/{repo}/{tid}/{args.cmd}", body)
+    print(f"panel: {repo}/{tid} → {args.cmd}" + (f" {args.col} ({args.state})" if args.cmd == "post" else ""))
+
+
+if __name__ == "__main__":
+    main()

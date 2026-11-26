@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticket Pipeline</title>
+<style>
+:root{
+  --bg:#f7f7f5; --panel:#ffffff; --soft:#f3f3f0; --line:#e6e5e0; --line-strong:#d6d4cd;
+  --text:#24231f; --muted:#7a776f; --accent:#2f5bd3;
+  --you:#c2730a; --busy:#2f5bd3;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--text)}
+body{margin:0;font:13px/1.5 ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif}
+code,pre,.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px}
+
+header{display:flex;align-items:baseline;gap:16px;padding:14px 20px;flex-wrap:wrap}
+header h1{font-size:15px;font-weight:600;margin:0}
+.muted{color:var(--muted)}
+#conn.off{color:#b42318}
+.counts{margin-left:auto;color:var(--muted)}
+.counts b{color:var(--text);font-weight:600}
+
+.wrap{padding:0 20px 20px;overflow-x:auto}
+table{width:100%;min-width:1200px;table-layout:fixed;border-collapse:collapse;background:var(--panel);border:1px solid var(--line)}
+col.tk{width:220px}
+th,td{border:1px solid var(--line);vertical-align:top;text-align:left;padding:10px 12px;overflow-wrap:anywhere}
+thead th{font-size:12px;font-weight:600;color:var(--muted);background:var(--panel)}
+thead th span{display:block;font-weight:400;font-size:11px}
+thead th{position:relative}
+.rs{position:absolute;top:0;right:-4px;width:8px;height:100%;cursor:col-resize;z-index:1}
+.rs:hover,.rs.on{background:linear-gradient(var(--line-strong),var(--line-strong)) center/2px 100% no-repeat}
+.rs.on{background-image:linear-gradient(var(--accent),var(--accent))}
+body.resizing{cursor:col-resize;user-select:none}
+
+tr.repo td{background:var(--bg);padding:16px 2px 6px;border-left:0;border-right:0;font-size:14px;font-weight:600}
+tr.repo td .muted{font-size:12px;font-weight:400;margin-left:10px}
+tr.repo,tr.grp{cursor:pointer;user-select:none}
+tr.repo .arrow,tr.grp .arrow{display:inline-block;width:14px;color:var(--muted);font-weight:400}
+tr.grp td{background:var(--soft);padding:6px 12px;font-weight:600}
+tr.grp td .muted{font-weight:400;margin-left:8px}
+#repo{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line-strong);border-radius:4px;padding:2px 6px}
+
+td.tk .id{font-weight:600}
+td.tk .file,td.tk .upd{font-size:11px;color:var(--muted);margin-top:3px}
+.tksum{margin-top:8px;color:var(--text)}
+.tksum ul{margin:0;padding-left:16px}
+.tksum p{margin:0 0 4px}
+
+td.cell{border-left:3px solid transparent}
+td.cell.you{border-left-color:var(--you)}
+td.cell.busy{border-left-color:var(--busy)}
+td.none{color:var(--line-strong)}
+
+.state{font-size:11px;color:var(--muted);margin-bottom:6px;display:flex;gap:6px;align-items:center}
+.state .dot{width:7px;height:7px;border-radius:50%;background:var(--line-strong)}
+.state.you{color:var(--you)} .state.you .dot{background:var(--you)}
+.state.busy{color:var(--busy)} .state.busy .dot{background:var(--busy)}
+td.past .state{color:var(--muted)} td.past .state .dot{background:var(--line-strong)}
+
+.head{font-weight:500}
+.post code,.tksum code{background:var(--soft);border-radius:3px;padding:0 3px}
+.bul{margin:4px 0 0;padding-left:16px;color:var(--muted)}
+.bul li{margin:1px 0}
+.copies{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px}
+.history{list-style:none;margin:8px 0 0;padding:6px 0 0;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+.history li{margin:2px 0;display:flex;gap:6px}
+.history li.tg{cursor:pointer}
+.history li.tg:hover{color:var(--text)}
+.history .arrow{flex:none;width:10px}
+.history li.full{display:block;margin:4px 0 8px 16px;font-size:13px;color:var(--text)}
+.history li.full .state{margin-bottom:2px}
+.legacy{white-space:pre-wrap;color:var(--muted)}
+
+button.link{font:inherit;font-size:11px;background:none;border:0;padding:0;color:var(--accent);cursor:pointer}
+button.link:hover{text-decoration:underline}
+
+.empty{padding:40px 20px;text-align:center;color:var(--muted)}
+.merged{padding:0 20px 30px;color:var(--muted)}
+.merged summary{cursor:pointer}
+.merged li{margin:2px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Ticket Pipeline</h1>
+  <span class="muted" id="conn">verbinden…</span>
+  <select id="repo" aria-label="repo"></select>
+  <span class="counts" id="counts"></span>
+</header>
+
+<div class="wrap">
+<table>
+  <colgroup><col class="tk"><col><col><col><col><col><col></colgroup>
+  <thead><tr>
+    <th>Ticket</th>
+    <th>1 · Plan<span>plan</span></th>
+    <th>2 · Implementatie<span>impl</span></th>
+    <th>3 · Impl goedgekeurd<span>impl-ok</span></th>
+    <th>4 · Code review<span>review</span></th>
+    <th>5 · Review gecheckt<span>review-ok</span></th>
+    <th>6 · Commit<span>commit</span></th>
+  </tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<div class="empty" id="empty" hidden>Nog geen tickets. <code>panel ticket &lt;id&gt; --title "…"</code> (in de repo, of met <code>--repo</code>)</div>
+</div>
+
+<div class="merged" id="merged"></div>
+
+<script>
+// A notice board: shows what sessions posted with the `panel` CLI. Generates nothing.
+
+const COLUMNS = ["plan", "impl", "impl-ok", "review", "review-ok", "commit"];
+const STATE_LABEL = {busy: "bezig", you: "jouw beurt", done: "klaar"};
+const HISTORY_SHOWN = 4;
+
+// What the viewer opened survives the 3-second re-render.
+const opened = new Set();
+
+// The repo filter is remembered per browser; "" means all repos.
+let repoFilter = "";
+try { repoFilter = localStorage.getItem("panel-repo") || ""; } catch {}
+
+// Collapsed repos are remembered per browser too.
+let collapsed = new Set();
+try { collapsed = new Set(JSON.parse(localStorage.getItem("panel-collapsed")) || []); } catch {}
+// Branches are keyed per repo, so "main" in one repo does not collapse "main" in another.
+let collapsedBranches = new Set();
+try { collapsedBranches = new Set(JSON.parse(localStorage.getItem("panel-collapsed-branches")) || []); } catch {}
+const branchKey = (r, g) => JSON.stringify([r, g]);
+
+function branchCounts(ts) {
+  let you = 0, busy = 0;
+  ts.forEach(t => { const st = currentState(t); if (st === "you") you++; else if (st === "busy") busy++; });
+  return `${ts.length} ticket${ts.length === 1 ? "" : "s"}` +
+    (you ? ` · ${you} wacht${you === 1 ? "" : "en"} op jou` : "") + (busy ? ` · ${busy} bezig` : "");
+}
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ago = ts => {
+  const s = Math.max(0, Date.now() / 1000 - ts);
+  return s < 60 ? "zojuist" : s < 3600 ? `${Math.floor(s/60)}m` : s < 86400 ? `${Math.floor(s/3600)}u` : `${Math.floor(s/86400)}d`;
+};
+
+const inline = s => esc(s)
+  .replace(/`([^`]+)`/g, "<code>$1</code>")
+  .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+
+// Minimal markdown for the ticket summary: paragraphs, "- " bullets, `code`, **bold**.
+function md(text) {
+  const out = [];
+  for (const block of text.split(/\n\s*\n/)) {
+    const lines = block.split("\n").filter(l => l.trim());
+    if (!lines.length) continue;
+    if (lines.every(l => /^\s*[-*•] /.test(l))) {
+      out.push(`<ul>${lines.map(l => `<li>${inline(l.replace(/^\s*[-*•] /, ""))}</li>`).join("")}</ul>`);
+    } else {
+      out.push(`<p>${lines.map(inline).join("<br>")}</p>`);
+    }
+  }
+  return out.join("");
+}
+
+// Posts from before the one-line format: show only their first line.
+const headline = p => {
+  const first = (p.text || "").split("\n").find(l => l.trim() && !l.trim().startsWith("```")) || "";
+  let h = first.replace(/^\s*[-*•#]+\s*/, "").replace(/\*\*/g, "").trim();
+  if ((h.match(/`/g) || []).length % 2) h = h.replace(/`/g, "");
+  return h.length > 100 ? h.slice(0, 99) + "…" : h;
+};
+
+// Copy blocks are not shown, only their button; the text is looked up on click.
+let copyStore = [];
+
+function stateLine(p) {
+  return `<div class="state ${esc(p.state)}"><span class="dot"></span>${esc(STATE_LABEL[p.state] || p.state)}${p.by ? ` · ${esc(p.by)}` : ""} · ${ago(p.ts)}</div>`;
+}
+
+function postHtml(p) {
+  const bullets = p.bullets?.length ? `<ul class="bul">${p.bullets.map(b => `<li>${inline(b)}</li>`).join("")}</ul>` : "";
+  const copies = p.copy?.length ? `<div class="copies">${p.copy.map(c => {
+    copyStore.push(c.text);
+    return `<button class="link cp" data-i="${copyStore.length - 1}" title="${esc(c.text)}">kopieer ${esc(c.label)}</button>`;
+  }).join("")}</div>` : "";
+  return `${stateLine(p)}<div class="post"><div class="head">${inline(headline(p))}</div>${bullets}${copies}</div>`;
+}
+
+// An earlier post opened from the history; posts from before the one-line format show their full text.
+function fullPostHtml(p) {
+  const legacy = !p.bullets && !p.copy && (p.text || "").includes("\n");
+  return legacy ? `${stateLine(p)}<div class="legacy">${esc(p.text)}</div>` : postHtml(p);
+}
+
+function historyHtml(earlier, key) {
+  if (!earlier.length) return "";
+  const all = opened.has(key), list = earlier.slice().reverse();
+  const shown = all ? list : list.slice(0, HISTORY_SHOWN);
+  const more = list.length > HISTORY_SHOWN
+    ? `<li><button class="link tg" data-key="${key}">${all ? "minder" : `+${list.length - HISTORY_SHOWN} eerder`}</button></li>` : "";
+  return `<ul class="history">${shown.map(p => {
+    const k = `${key}|${p.ts}`, open = opened.has(k);
+    const line = `<li class="tg" data-key="${esc(k)}"><span class="arrow">${open ? "▾" : "▸"}</span><span>${inline(headline(p))} · ${ago(p.ts)}</span></li>`;
+    return open ? line + `<li class="full">${fullPostHtml(p)}</li>` : line;
+  }).join("")}${more}</ul>`;
+}
+
+// Only the column with the newest post shows its state; older columns are history.
+function currentCol(t) {
+  let best = null, ts = -1;
+  for (const c of COLUMNS) {
+    const ps = t.cols[c];
+    if (ps?.length && ps[ps.length - 1].ts > ts) { ts = ps[ps.length - 1].ts; best = c; }
+  }
+  return best;
+}
+
+function cellHtml(tid, col, posts, current) {
+  if (!posts?.length) return `<td class="none">—</td>`;
+  const last = posts[posts.length - 1];
+  const html = postHtml(last) + historyHtml(posts.slice(0, -1), `${tid}|${col}|history`);
+  return `<td class="cell ${current ? esc(last.state) : "past"}">${html}</td>`;
+}
+
+const key = t => `${t.repo || "?"}/${t.id}`;
+
+function currentState(t) {
+  const c = currentCol(t);
+  return c && t.cols[c][t.cols[c].length - 1].state;
+}
+
+function countsHtml(ts) {
+  let you = 0, busy = 0;
+  ts.forEach(t => { const st = currentState(t); if (st === "you") you++; else if (st === "busy") busy++; });
+  return `<b>${you}</b> wachten op jou · <b>${busy}</b> bezig · ${ts.length} open`;
+}
+
+function rowHtml(t) {
+  const cur = currentCol(t);
+  const file = t.ticket_file ? `<div class="file mono" title="${esc(t.ticket_file)}">${esc(t.ticket_file.split("/").pop())}</div>` : "";
+  return `<tr>
+    <td class="tk"><div class="id mono">${esc(t.id)}</div><div>${esc(t.title || "")}</div>${file}
+      ${t.summary ? `<div class="tksum">${md(t.summary)}</div>` : ""}
+      <div class="upd">bijgewerkt ${ago(t.updated)}</div></td>
+    ${COLUMNS.map(c => cellHtml(key(t), c, t.cols[c], c === cur)).join("")}</tr>`;
+}
+
+function repoSelect(repos) {
+  const sel = document.getElementById("repo");
+  if (repoFilter && !repos.includes(repoFilter)) repos = [...repos, repoFilter];
+  sel.innerHTML = `<option value="">alle repos</option>` +
+    repos.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join("");
+  sel.value = repoFilter;
+}
+
+function render(state) {
+  const everything = Object.values(state.tickets);
+  repoSelect([...new Set(everything.map(t => t.repo || "?"))].sort());
+
+  const all = everything.filter(t => !repoFilter || (t.repo || "?") === repoFilter);
+  const open = all.filter(t => !t.merged);
+  const merged = all.filter(t => t.merged).sort((a, b) => b.updated - a.updated);
+
+  const repos = {};
+  open.forEach(t => ((repos[t.repo || "?"] ??= {})[t.feature || ""] ??= []).push(t));
+  let html = "";
+  for (const r of Object.keys(repos).sort()) {
+    const groups = repos[r];
+    const shut = collapsed.has(r);
+    html += `<tr class="repo" data-repo="${esc(r)}"><td colspan="7"><span class="arrow">${shut ? "▸" : "▾"}</span>${esc(r)}<span class="muted">${countsHtml(Object.values(groups).flat())}</span></td></tr>`;
+    if (shut) continue;
+    for (const g of Object.keys(groups).sort()) {
+      const rows = groups[g].sort((a, b) => a.id.localeCompare(b.id, undefined, {numeric: true}));
+      const bk = branchKey(r, g), bshut = collapsedBranches.has(bk);
+      html += `<tr class="grp" data-branch="${esc(bk)}"><td colspan="7"><span class="arrow">${bshut ? "▸" : "▾"}</span><span class="mono">${esc(g || "geen feature-branch")}</span><span class="muted">${branchCounts(rows)}</span></td></tr>`;
+      if (!bshut) html += rows.map(rowHtml).join("");
+    }
+  }
+  document.getElementById("rows").innerHTML = html;
+  document.getElementById("empty").hidden = open.length > 0;
+  document.getElementById("counts").innerHTML = countsHtml(open);
+
+  document.getElementById("merged").innerHTML = merged.length
+    ? `<details><summary>Gemerged (${merged.length})</summary><ul>${merged.map(t =>
+        `<li><span class="mono">${esc(key(t))}</span> ${esc(t.title || "")} · ${ago(t.updated)}</li>`).join("")}</ul></details>`
+    : "";
+}
+
+// Column widths: drag the edge of a header, double-click it to reset that column.
+// Until something is dragged the table keeps its default layout.
+const table = document.querySelector("table");
+const colEls = [...table.querySelectorAll("colgroup col")];
+const ths = [...table.querySelectorAll("thead th")];
+const MIN_W = 120, TICKET_W = 220;
+let widths = null;
+try { widths = JSON.parse(localStorage.getItem("panel-widths")); } catch {}
+if (!Array.isArray(widths) || widths.length !== colEls.length) widths = null;
+
+function applyWidths() {
+  colEls.forEach((c, i) => { c.style.width = widths ? `${widths[i]}px` : ""; });
+  table.style.width = widths ? `${widths.reduce((a, b) => a + b, 0)}px` : "";
+  table.style.minWidth = widths ? "0" : "";
+}
+function saveWidths() {
+  try { localStorage.setItem("panel-widths", JSON.stringify(widths)); } catch {}
+}
+const defaultWidth = i => i === 0 ? TICKET_W
+  : Math.floor((Math.max(1200, document.querySelector(".wrap").clientWidth - 40) - TICKET_W) / (colEls.length - 1));
+
+ths.forEach((th, i) => th.insertAdjacentHTML("beforeend", `<div class="rs" data-i="${i}"></div>`));
+applyWidths();
+
+let drag = null;
+table.querySelector("thead").addEventListener("mousedown", e => {
+  const rs = e.target.closest(".rs");
+  if (!rs) return;
+  e.preventDefault();
+  widths ??= ths.map(th => th.offsetWidth);
+  const i = +rs.dataset.i;
+  drag = {i, x: e.clientX, w: widths[i], rs};
+  rs.classList.add("on");
+  document.body.classList.add("resizing");
+});
+document.addEventListener("mousemove", e => {
+  if (!drag) return;
+  widths[drag.i] = Math.max(MIN_W, Math.round(drag.w + e.clientX - drag.x));
+  applyWidths();
+});
+document.addEventListener("mouseup", () => {
+  if (!drag) return;
+  drag.rs.classList.remove("on");
+  document.body.classList.remove("resizing");
+  drag = null;
+  saveWidths();
+});
+table.querySelector("thead").addEventListener("dblclick", e => {
+  const rs = e.target.closest(".rs");
+  if (!rs) return;
+  widths ??= ths.map(th => th.offsetWidth);
+  widths[+rs.dataset.i] = defaultWidth(+rs.dataset.i);
+  applyWidths();
+  saveWidths();
+});
+
+document.getElementById("repo").addEventListener("change", e => {
+  repoFilter = e.target.value;
+  try { localStorage.setItem("panel-repo", repoFilter); } catch {}
+  if (last) safeRender();
+});
+
+let last = "";
+function safeRender() {
+  copyStore = [];
+  try { render(JSON.parse(last)); }
+  catch (err) { setConn(`render-fout: ${err.message}`, true); }
+}
+function setConn(text, off) {
+  const el = document.getElementById("conn");
+  el.textContent = text;
+  el.classList.toggle("off", !!off);
+}
+async function poll() {
+  try {
+    const res = await fetch("/api/state", {cache: "no-store"});
+    const txt = await res.text();
+    setConn(`localhost:${location.port || 80}`);
+    if (txt !== last) { last = txt; safeRender(); }
+  } catch {
+    setConn("server niet bereikbaar", true);
+  }
+}
+poll();
+setInterval(poll, 3000);
+setInterval(() => { if (last) safeRender(); }, 60000);
+
+document.addEventListener("click", e => {
+  const branchRow = e.target.closest("tr.grp");
+  if (branchRow) {
+    const k = branchRow.dataset.branch;
+    collapsedBranches.has(k) ? collapsedBranches.delete(k) : collapsedBranches.add(k);
+    try { localStorage.setItem("panel-collapsed-branches", JSON.stringify([...collapsedBranches])); } catch {}
+    safeRender();
+    return;
+  }
+  const repoRow = e.target.closest("tr.repo");
+  if (repoRow) {
+    const r = repoRow.dataset.repo;
+    collapsed.has(r) ? collapsed.delete(r) : collapsed.add(r);
+    try { localStorage.setItem("panel-collapsed", JSON.stringify([...collapsed])); } catch {}
+    safeRender();
+    return;
+  }
+  const tg = e.target.closest(".tg");
+  if (tg) {
+    const k = tg.dataset.key;
+    opened.has(k) ? opened.delete(k) : opened.add(k);
+    safeRender();
+    return;
+  }
+  const b = e.target.closest(".cp");
+  if (!b) return;
+  const txt = copyStore[+b.dataset.i] ?? "", label = b.textContent;
+  (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).catch(() => {});
+  b.textContent = "gekopieerd ✓";
+  setTimeout(() => { b.textContent = label; }, 1500);
+});
+</script>
+</body>
+</html>
