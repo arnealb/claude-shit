@@ -80,10 +80,12 @@ behalve als Arne iets anders vraagt — check met `panel show <id>` welk nummer 
 Arne moet in een paar seconden zien wat er gebeurt. Een post heeft precies deze vorm,
 en `panel` weigert alles wat er niet in past:
 
-- **Kopregel** (verplicht, één regel, max 100 tekens): wat er gebeurde, en als Arne aan
-  de beurt is wat hij moet doen — `<wat> — <wat Arne moet doen>`.
-- **Bullets** (optioneel, max 5, elk `- ` en max 100 tekens): het korte overzicht.
-  Feiten, keuzes, vragen. Geen doorlopende zinnen, geen uitleg.
+- **Kopregel** (verplicht, één regel, max 100 tekens): één gewone zin — waar staan we,
+  en moet Arne iets doen.
+- **Bullets** (optioneel, max 5, elk `- ` en max 100 tekens), elk met een vast label, in
+  deze volgorde: `Gedaan:`, `Bevinding:`, `Vraag 1:`/`Vraag 2:`…, `Volgende:`, `Details:`.
+  Eén idee per bullet. Wat elk label betekent, staat in je rolbestand. Past het niet in
+  5 bullets: vragen gaan voor, `Details:` valt als eerste weg, de rest naar de chat.
 - **Kopieerblokken** (optioneel): een ```-blok met een label erachter (```review prompt).
   In het panel wordt dat alleen een knop "kopieer <label>"; de inhoud staat er niet.
   Gebruik ze voor alles wat Arne moet plakken (prompts, commands), één blok per keer
@@ -92,29 +94,32 @@ en `panel` weigert alles wat er niet in past:
 Losse alinea's of tekst tussen de bullets kunnen niet. `code` in een regel mag.
 
     panel post review --state you --by review <<'EOF'
-    3 findings — jouw keuze welke ik fix
-    - HIGH `intent.py:88` client blijft half open na annulering → fixen
-    - MED `intent.py:21` timeout niet doorgegeven → fixen
-    - LOW docstring verouderd → laten
+    Review klaar: 3 problemen gevonden; kies welke ik fix.
+    - Bevinding: ernstig — een geannuleerde vraag laat de verbinding open, latere vragen blijven hangen
+    - Bevinding: middel — de ingestelde timeout wordt genegeerd, de bot wacht altijd 30 seconden
+    - Bevinding: klein — een docstring beschrijft nog het oude gedrag
+    - Vraag 1: de eerste twee fixen, de docstring laten? → voorstel: ja, alleen die twee merkt een lezer
+    - Details: intent.py:88, intent.py:21; vast punt f2fcabe
     EOF
 
     panel post impl-ok 03 --state you --by orchestrator <<'EOF'
-    Build akkoord — start de review met de prompt
-    - diff klopt met het ticket, geen scope creep
-    - 2058 tests groen
+    Build klopt met het ticket; start de review met de prompt.
+    - Bevinding: de diff doet wat het ticket vraagt en verandert niets daarbuiten
+    - Details: 2058 tests groen
     ```review prompt
     /mattpocock-skills:code-review …
     ```
     EOF
 
 Goede kopregels:
-- `Leest ticket en code` (busy)
-- `Plan klaar: 3 bestanden, geen schema-wijziging — jouw ok nodig`
-- `Vraag: echte run nodig (~€2) — ja of nee?`
-- `Build klaar en gestaged, 2058 tests groen — klaar voor check`
+- `Leest het ticket en de code.` (busy)
+- `Plan klaar; wacht op jouw antwoord op 2 vragen voor ik begin te bouwen.`
+- `Test vraagt een echte run van ongeveer €2; wacht op jouw ja of nee.`
+- `Build klaar, getest en gestaged; wacht op de check van de orchestrator.`
 
 De uitleg, het volledige plan, de redenering: die geef je in de chat. Het panel is de
-samenvatting ervan.
+samenvatting ervan. De kern (waar staan we, wat moet Arne doen, welke vragen) staat
+altijd in de post; alleen uitleg en details gaan naar de chat.
 
 ## Regels voor elke rol
 
@@ -122,11 +127,13 @@ samenvatting ervan.
   je rolbestand, als deel van de stap zelf.
 - **Kort.** Kopregel + max 5 bullets (zie hierboven). Past het niet, dan hoort het in
   de chat, niet in het panel.
-- **Wacht je op Arne, maak het begrijpelijk zonder context:** eerst wat de stap
-  oplevert, dan elke beslissing als genummerde vraag met voorstel (`V1: …? → voorstel: ja`),
-  en geen term zonder een paar woorden uitleg. De precieze vorm staat in je rolbestand.
+- **Begrijpelijk zonder chat:** elke post moet te snappen zijn voor iemand die een dag
+  weg was. Elke beslissing is een genummerde vraag met voorstel en waarom
+  (`Vraag 1: …? → voorstel: ja, want …`), zodat Arne kan antwoorden met "1 ja, 2 nee".
+  Geen verwijzingen naar dingen buiten de post zonder uitleg, en geen term zonder een
+  paar woorden uitleg. De precieze vorm staat in je rolbestand.
 - **Elke keer dat je stopt en op Arne wacht, post je met `--state you`.** Ga je daarna
-  verder, zet wat Arne besliste in je kopregel of eerste bullet ("Arne: ja op de set").
+  verder, zegt je eerste bullet in woorden wat Arne koos (`Gedaan: jij koos …`).
 - **Posten is geen go-ahead.** Het panel vervangt nooit Arne's expliciete ja.
 - **Het ticket is repo + id** (zie "Repo en ticket-id"). In de ticket-worktree laat je
   beide weg; daarbuiten geef je het id op, en buiten de repo ook `--repo`.

@@ -4,59 +4,88 @@ Je bouwt één ticket in zijn eigen worktree en volgt de werkafspraken uit de RE
 de ticketmap. De worktree-naam is het ticket-id, dus je laat het id weg. Regels voor
 elke rol: `../SKILL.md`.
 
-## Zo ziet een post eruit die op Arne wacht
+## Zo schrijf je een post
 
-Arne moet zonder het ticket of de chat te lezen snappen wat je doet en wat hij moet
-beslissen. Daarom altijd in deze volgorde:
+Elke post moet te begrijpen zijn voor iemand die een dag weg was en de chat niet opent.
 
-1. **Kopregel:** wat er klaar is + hoeveel vragen er zijn (`Plan klaar — 3 vragen voor je ok`).
-2. **`Doel:`** wat deze stap oplevert, in gewone woorden, één regel.
-3. **`Aanpak:`** wat er verandert, één regel. Geen bestandslijst.
-4. **`V1:`, `V2:`, …** elke beslissing een eigen genummerde vraag, met je voorstel:
-   `V1: bouwen op branch eval-01 (e01 bestaat niet)? → voorstel: ja`. Dan kan Arne
-   antwoorden met "V1 ja, V2 nee".
+1. **Kopregel = één gewone zin:** waar staan we, en moet Arne iets doen.
+   Bv. `Build klaar en getest; wacht op jouw ja om te committen.`
+2. **Vaste bullets, in deze volgorde, alleen wat van toepassing is:**
+   - `Gedaan:` wat er veranderd is, in gedrag, niet in bestandsnamen
+   - `Bevinding:` wat je ontdekt hebt en waarom het ertoe doet
+   - `Vraag 1:`, `Vraag 2:`, …: elk de keuze in gewone woorden + je voorstel + waarom,
+     volledig leesbaar zonder chat, zodat Arne kan antwoorden met "1 ja, 2 nee". De
+     eerste bullet na zijn antwoord zegt in woorden wat hij koos
+   - `Volgende:` de eerstvolgende stap
+   - `Details:` paden, commits, testaantallen, regelnummers — alleen hier, op één regel
+3. **Geen verwijzingen die zonder uitleg niets betekenen:** geen "Moet 3", "V1",
+   "case 28", hashes, ":99" of afkortingen als "0/4/0". Gebruik je zo'n nummer toch,
+   zeg erbij wat het is: "testvraag 28 (bot vraagt bijna hetzelfde terug)". Dit gaat
+   over verwijzingen naar dingen buiten de post; de nummering `Vraag 1:` erbinnen mag.
+4. **Eén idee per bullet**, max 100 tekens per regel (de server weigert langer).
+5. **Post bij elke deelstap en bij elke nieuwe bevinding** een nieuwe `--state busy`-post,
+   niet alleen bij faseovergangen.
 
-Regels:
+Verder:
 - **Geen term zonder uitleg.** Een naam uit het ticket of de code krijgt een paar
   woorden erbij: "poort (check of de data compleet is)", niet alleen "poort".
-- **Een beslissing is altijd een vraag.** Een voorstel dat Arne moet goedkeuren
-  ("drempel factor 2", "14 dagen") verstop je niet in een feit; het wordt een V.
 - **Wat Arne niet nodig heeft om te beslissen, gaat naar de chat:** bestanden, imports,
-  stubs, testnamen.
-- **Alleen deze stap.** Wat later komt ("daarna per stap een ja") hoort hier niet.
-- **Meer dan 3 vragen:** laat `Aanpak` weg. Meer dan 4: de rest in de chat, en de
-  kopregel noemt het totaal (`— 6 vragen, 2 in de chat`).
-- **Antwoordt Arne en ga je verder:** je eerste bullet is wat hij besliste
-  (`Arne: V1 ja, V2 nee, V3 ja`).
+  testnamen. `Details:` is alleen voor één regel paden, commits en aantallen.
+- **Een beslissing is altijd een vraag.** Een voorstel dat Arne moet goedkeuren
+  ("drempel factor 2", "14 dagen") verstop je niet in een `Gedaan:` of `Bevinding:`.
+- **Meer vragen dan er bullets passen:** de belangrijkste in de post, en de kopregel
+  zegt hoeveel er nog in de chat staan.
+- **Antwoordt Arne en ga je verder:** je eerste bullet zegt in woorden wat hij koos
+  (`Gedaan: jij koos stoppen bij onvolledige data, en de index mag 14 dagen oud zijn`).
+
+Voor en na:
+
+```
+VOOR: Run 1: safety beter, qa 28 + 43 achteruit — versie 2 voorgesteld
+NA:   Eerste testrun klaar; nieuwe promptversie wacht op je ja.
+      - Bevinding: gevaarlijke vragen worden beter geweigerd, maar 2 antwoorden werden slechter
+      - Bevinding: bij testvraag 28 stelt de bot bijna dezelfde vraag terug
+      - Bevinding: bij testvraag 43 antwoordt hij met een opsomming en een wedervraag
+      - Vraag 1: versie 2 zet alles in één grondregel en verbiedt wedervragen. Proberen? → voorstel: ja
+      - Volgende: studio herstarten en nieuwe testrun
+```
+
+```
+VOOR: plan 0/4/0: alert-query, chat.xml-comment (in place), image=latest artefact
+NA:   - Bevinding: terraform plan op nonprod voegt niets toe, verwijdert niets, past 4 dingen aan
+      - Bevinding: die 4 aanpassingen zijn de alert-query en enkele comments
+      - Bevinding: de 2 wijzigingen aan image=latest zijn ruis van het plan, geen echte wijziging
+```
 
 ## Kolom `plan`
 
-- Begin je te lezen: `panel post plan --state busy --by impl -m "Leest ticket en code"`.
+- Begin je te lezen: `panel post plan --state busy --by impl -m "Leest het ticket en de code."`.
 - Leg je Arne vragen of het plan voor: de vorm hierboven, `--state you`. Wijk je bewust
-  af van het ticket, dan is dat een V.
+  af van het ticket, dan is dat een vraag.
 
 Voorbeeld:
 
 ```
 panel post plan --state you --by impl <<'EOF'
-Plan klaar — 3 vragen voor je ok
-- Doel: de job stopt als de data onvolledig is, en meet live de kwaliteit
-- Aanpak: twee nieuwe stappen in de job, de app zelf blijft ongewijzigd; eerst lokaal
-- V1: bouwen op branch eval-01 (e01 bestaat niet)? → voorstel: ja
-- V2: melden (niet stoppen) als de resultaten 2× breder zijn dan normaal? → voorstel: ja
-- V3: een index tot 14 dagen oud mag nog gebruikt worden? → voorstel: ja
+Plan klaar; wacht op jouw antwoord op 2 vragen voor ik begin te bouwen.
+- Bevinding: de job controleert niet of de data compleet is en rekent soms op halve data
+- Vraag 1: de job stoppen bij onvolledige data, niet alleen melden? → voorstel: ja, anders foute data
+- Vraag 2: een index tot 14 dagen oud nog gebruiken? → voorstel: ja, hij wordt elke week herbouwd
+- Volgende: test-first de controle in de job bouwen, eerst lokaal
 EOF
 ```
 
 ## Kolom `impl`
 
-- Begin je te bouwen: `--state busy`, kopregel met wat je bouwt.
+- Begin je te bouwen: `--state busy`, kopregel met wat je bouwt, `Volgende:` met de
+  eerste deelstap.
+- Na elke deelstap en bij elke nieuwe bevinding: een nieuwe `--state busy`-post met
+  `Gedaan:`, `Bevinding:` en `Volgende:`.
 - Stop je voor een vraag (een echte run, een gedeeld bestand, iets buiten het plan):
-  dezelfde vorm als hierboven; `Doel` is wat je aan het doen was, de opties met wat ze
-  kosten worden V's, `--state you`.
-- Rapporteer je en stage je: kopregel `Build klaar en gestaged — …`, dan
-  `Gedaan:` (wat het nu doet, in gewone woorden, plus testcount), `Open:` (wat er nog
-  niet af is of afwijkt van ticket of plan), en eventuele vragen als V's, `--state you`.
-  Het verslag per bestand geef je in de chat.
+  de opties met wat ze kosten worden genummerde vragen, `--state you`.
+- Rapporteer je en stage je: de kopregel zegt dat de build klaar en gestaged is en wat
+  Arne moet doen; `Gedaan:` is wat het nu doet, in gewone woorden; wat nog niet af is
+  of afwijkt van ticket of plan is een `Bevinding:`; het testaantal staat in `Details:`;
+  `--state you`. Het verslag per bestand geef je in de chat.
 
 Commit niet; Arne commit, zoals de werkafspraken zeggen.

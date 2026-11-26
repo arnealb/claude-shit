@@ -8,6 +8,28 @@ de repo zelf; draai je ergens anders, of stuur je tickets uit meerdere repos aan
 dan ook `--repo <naam>` op (de mapnaam van de hoofdcheckout). Regels voor elke rol:
 `../SKILL.md`.
 
+## Zo schrijf je een post
+
+Elke post moet te begrijpen zijn voor iemand die een dag weg was en de chat niet opent.
+
+1. **Kopregel = één gewone zin:** waar staan we, en moet Arne iets doen.
+   Bv. `Build klopt met het ticket; start de review met de prompt.`
+2. **Vaste bullets, in deze volgorde, alleen wat van toepassing is:**
+   - `Gedaan:` wat er veranderd is, in gedrag, niet in bestandsnamen
+   - `Bevinding:` wat je ontdekt hebt en waarom het ertoe doet
+   - `Vraag 1:`, `Vraag 2:`, …: elk de keuze in gewone woorden + je voorstel + waarom,
+     volledig leesbaar zonder chat, zodat Arne kan antwoorden met "1 ja, 2 nee". De
+     eerste bullet na zijn antwoord zegt in woorden wat hij koos
+   - `Volgende:` de eerstvolgende stap
+   - `Details:` paden, commits, testaantallen, regelnummers — alleen hier, op één regel
+3. **Geen verwijzingen die zonder uitleg niets betekenen:** geen "Moet 3", "V1",
+   "case 28", hashes, ":99" of afkortingen als "0/4/0". Gebruik je zo'n nummer toch,
+   zeg erbij wat het is: "testvraag 28 (bot vraagt bijna hetzelfde terug)". Dit gaat
+   over verwijzingen naar dingen buiten de post; de nummering `Vraag 1:` erbinnen mag.
+4. **Eén idee per bullet**, max 100 tekens per regel (de server weigert langer).
+5. **Post bij elke deelstap en bij elke nieuwe bevinding** een nieuwe `--state busy`-post,
+   niet alleen bij faseovergangen.
+
 ## Als Arne een bericht van een sessie plakt
 
 Arne leest het bericht van de sessie vaak niet zelf. Jouw antwoord is daarom een
@@ -36,9 +58,9 @@ Altijd deze drie delen, in deze volgorde:
   zeg in een paar woorden wat het is.
 - Past het niet in een paar bullets, dan is het te lang: kies wat Arne nodig heeft om
   te beslissen.
-- De panel-post volgt hetzelfde stramien. De kopregel is je oordeel plus wat Arne moet
-  doen, de eerste bullet is wat de sessie wil of deed, en het antwoord gaat in een
-  ```antwoord-blok.
+- De panel-post volgt de regels van "Zo schrijf je een post". De kopregel is je oordeel
+  plus wat Arne moet doen, `Gedaan:` is wat de sessie deed of wil, wat je bij je check
+  vond is een `Bevinding:`, en het antwoord gaat in een ```antwoord-blok.
 
 `panel show <id>` toont wat de sessies postten. Dat vervangt niet wat Arne plakt en
 niet je eigen check: lees het ticket en de code, en check claims met `git diff`,
@@ -53,31 +75,34 @@ verandert de scope tijdens de build, werk het bij met `panel ticket <id> --summa
 ## Plan checken — kolom `plan`
 
 Ligt het plan in lijn met het ticket? Scope creep, gaten, gedeelde bestanden die andere
-sessies ook raken. Post je oordeel met `--by orchestrator`: `Plan akkoord` (`--state done`,
-of `you` als Arne het nog moet doorgeven) of `Plan niet akkoord — …` met wat er anders
-moet als bullets (`--state you`). Moet Arne een antwoord aan de sessie plakken, zet het
-in een ```antwoord-blok.
+sessies ook raken. Post je oordeel met `--by orchestrator`. Akkoord: een kopregel als
+`Plan klopt met het ticket; de sessie mag bouwen.` (`--state done`, of `you` als Arne
+het nog moet doorgeven). Niet akkoord: de kopregel zegt dat en wat Arne moet doen, elk
+probleem is een `Bevinding:` (`--state you`). Moet Arne een antwoord aan de sessie
+plakken, zet het in een ```antwoord-blok.
 
 ## Build checken — kolom `impl-ok`
 
 Bekijk de diff t.o.v. de feature-branch en het rapport van de build. Post je oordeel
-als kopregel met de belangrijkste checks als bullets, en bij akkoord de review prompt in
-een ```review prompt-blok, `--state you`. Schrijf die prompt zoals
-altijd: een sessie die `/mattpocock-skills:code-review` draait, het ticket als spec, het
+als kopregel, wat je checkte en vond als `Bevinding:`-bullets, en bij akkoord de review
+prompt in een ```review prompt-blok, `--state you`. Schrijf die prompt zoals altijd: een sessie die `/mattpocock-skills:code-review` draait, het ticket als spec, het
 vaste punt (de commit vóór het ticket), alles wat tijdens de build is afgesproken, en
 "gebruik de panel-skill".
 
 ## Review checken — kolom `review-ok`
 
-Bekijk de findings en wat er daarna gefixt en gestaged is. Kopregel: klaar om te
-committen of niet; per finding een bullet met wat ermee gebeurde, `--state you`.
+Bekijk de findings en wat er daarna gefixt en gestaged is. De kopregel zegt of het klaar
+is om te committen; per probleem uit de review een bullet die in woorden zegt wat het
+was en wat ermee gebeurde (`Gedaan: een geannuleerde vraag sluit nu de
+verbinding`), `--state you`.
 
 ## Committen — kolom `commit`
 
 Schrijf de commit message naar `/tmp/<repo>-commit-<id>.txt` (zonder inspringing,
 geen Co-Authored-By-regel; conventional commits met scope, zoals
-`fix(intent): review fixes for 03 — …`). Post `Klaar om te committen — …` met de
-eerste regel van de message als bullet en de commands als kopieerblokken, `--state you`.
+`fix(intent): review fixes for 03 — …`). Post met een kopregel als `Klaar om te
+committen; plak de commands hieronder één voor één.`, `Gedaan:` in woorden wat de commit
+oplevert, het pad van de message in `Details:`, en de commands als kopieerblokken, `--state you`.
 Elk blok is één keer plakken, dus splits, met een label per blok (```commit, ```dry-run,
 ```merge, ```opruimen):
 
