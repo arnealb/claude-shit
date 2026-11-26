@@ -1,0 +1,1 @@
+{ "name": "ticket-pane", "version": "0.1.0", "description": "Toont rechts in de sessie wat er in Arne's panel staat voor het ticket van deze worktree", "types": "./types/index.d.ts" }
