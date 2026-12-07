@@ -88,6 +88,9 @@ Een ticket dat al loopt maar nog niet in het panel staat: registreer het
 over wat het ticket doet, via stdin) en post alleen wat jij er nu over te zeggen hebt.
 Lege eerdere kolommen zijn geen probleem. Ontbreekt het overzicht bij een ticket, of
 verandert de scope tijdens de build, werk het bij met `panel ticket <id> --summary -`.
+Ontbreekt het doel van de reeks of de volgorde, vul ze aan: `panel feature <branch>
+--goal "…"` en `panel ticket <id> --after <ids>`. Is een ticket gemerged, zeg het Arne en
+markeer het met `panel merged <id>` als hij ja zegt; anders blijft het in zijn lijst.
 
 ## Grillen
 

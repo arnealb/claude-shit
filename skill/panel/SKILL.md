@@ -37,6 +37,10 @@ panel unpost <kolom> [<id>] [--nr N | --all]   # default: de laatste post in die
 panel send [<id>] --to impl|review|orch|planner --by <rol> <<'EOF' … EOF   # bericht aan een sessie
 panel inbox [<id>] --to <rol>        # ongelezen berichten tonen en als gelezen markeren
 panel wait [<id> | --feature <branch>] --to <rol> [--timeout 90m]   # wachten op een bericht
+panel feature <branch> --goal "<reeks en doel in één zin>"
+panel ticket <id> --after 02,03      # dit ticket wacht op 02 en 03
+panel ping [<id>]                    # lange run: zet de "stil sinds"-klok opnieuw
+panel inbox --for arne               # wat er op Arne wacht, het dringendste eerst
 ```
 
 Elk commando neemt ook `--repo <naam>`; zie hieronder wanneer je dat nodig hebt.
@@ -160,6 +164,19 @@ antwoordt op een post met `--state you` vanuit het panel zelf; dat wordt een ber
 - **Bij de start van een sessie:** lees `panel inbox --to <jouw rol>`; je opdracht kan
   daar staan.
 - Een bericht mag lang zijn (een prompt); het hoeft niet in de vorm van een post.
+
+## Voor Arne
+
+De startpagina van het panel toont alleen wat Arne nodig heeft, over alle repos heen,
+in deze volgorde: ❌ block, ⚠️ warn, vragen op een ticket waar andere tickets op wachten
+(`--after`), overige vragen (`--state you`), en busy-tickets die stil vielen. ✅-posts
+staan er niet in. Elk item toont het doel van de reeks (`panel feature`), de eerste
+regel van de `--summary`, en je kopregel met de `Vraag`- en `Afwijking:`-bullets.
+Daarom:
+- **Stil = 2× de duur uit `Verwacht:`** (default 30 min) zonder nieuwe post. Doe je iets
+  dat langer duurt dan 10 min (een run, een suite), roep dan tussendoor `panel ping` aan.
+- **Je kopregel en je vragen moeten op zichzelf staan;** Arne ziet ze los van de rest
+  van het ticket.
 
 ## Regels voor elke rol
 

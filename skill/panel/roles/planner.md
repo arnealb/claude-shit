@@ -75,6 +75,12 @@ panel ticket <id> --title "<korte titel>" --feature <feature-branch> --file <pad
 EOF
 ```
 
+Hangt een ticket af van andere, zet dat erbij: `--after 02,03`. Een vraag op 02 komt dan
+hoger in Arne's lijst, omdat 04 erop wacht.
+
+Leg per reeks één keer het doel vast; Arne ziet het bij elk item van die reeks:
+`panel feature <feature-branch> --goal "<reeks en doel in één zin>"`.
+
 `--feature` is de branch waar de ticket-branches in gemerged worden, bv.
 `feat/intent-classifier`. `--summary` staat onder de titel in het panel: 3–5 korte
 bullets, zodat Arne zonder het ticket te openen weet waar het over gaat. Opnieuw

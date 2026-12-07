@@ -14,6 +14,7 @@ uit je geheugen van eerder in het gesprek (dat kan na compactie verouderd zijn).
 Draai vanuit de hoofdcheckout of de orchestrator-workspace:
 
 ```bash
+panel inbox --for arne                      # wat er op Arne wacht, al in de juiste volgorde
 panel show                                  # alle tickets, posts per kolom, state busy/you/done
 git fetch -q origin && git log --oneline origin/main -5
 git worktree list
@@ -49,7 +50,8 @@ Volgorde: plan → impl → impl-ok → review → review-ok → commit → geme
 ## Regels
 
 - Geen uitleg, geen geschiedenis, geen jargon zonder uitleg. Details alleen als Arne erom vraagt.
-- Precies één actie onder "Jij moet nu". Wachten er meer dingen op hem, kies wat de
-  meeste andere tickets deblokkeert en zet de rest in de tabel.
+- Precies één actie onder "Jij moet nu": het eerste item van `panel inbox --for arne`
+  (❌ en ⚠️ eerst, dan wat andere tickets deblokkeert). Reconstrueer die volgorde niet
+  zelf; de rest gaat in de tabel.
 - Commando's met absolute paden, zonder variabelen uit eerdere blokken.
 - Niets wijzigen: deze skill leest alleen.

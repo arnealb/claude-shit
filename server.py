@@ -9,6 +9,9 @@ Sessions can also send each other messages per ticket (`panel send`, `panel inbo
 `panel wait`). Only a message from Arne counts as his decision, and the server accepts
 one only with the token it puts in the page it serves, so the CLI cannot fake one.
 
+`/api/arne` is the list "Voor Arne": only what needs him, most urgent first, the same
+for the page and for `panel inbox --for arne`.
+
     python3 server.py            # http://127.0.0.1:7777
 """
 import json
@@ -28,9 +31,13 @@ PORT = int(os.environ.get("PANEL_PORT", "7777"))
 COLUMNS = ("plan", "impl", "impl-ok", "review", "review-ok", "commit")
 STATES = ("busy", "you", "done")
 SIGNALS = ("ok", "warn", "block")
-TICKET_FIELDS = ("title", "feature", "ticket_file", "summary")
+TICKET_FIELDS = ("title", "feature", "ticket_file", "summary")  # plus "after": ids this ticket waits for
 ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,80}$")
 ROLES = ("impl", "review", "orch", "planner")
+DEFAULT_EXPECTED_MIN = 30  # a busy post is "stil" after 2x the expected duration
+OLD_AFTER = 7 * 86400  # items without a new post for this long sink to "Oud"
+# Ranks in "Voor Arne", most urgent first.
+RANK_BLOCK, RANK_WARN, RANK_UNBLOCKS, RANK_YOU, RANK_SILENT = range(5)
 MAX_MESSAGE = 8000
 # Generated per start and served only inside the page: proof that a message comes from Arne's UI.
 TOKEN = secrets.token_urlsafe(24)
@@ -148,6 +155,68 @@ def find_messages(state, query):
     return out
 
 
+def last_post(t):
+    """(column, post) of the newest post of a ticket, or (None, None)."""
+    best = (None, None)
+    for col, posts in t["cols"].items():
+        if posts and (best[1] is None or posts[-1]["ts"] > best[1]["ts"]):
+            best = (col, posts[-1])
+    return best
+
+
+def expected_minutes(t):
+    """Duration from the newest `Verwacht:` bullet in the plan column, else the default."""
+    for post in reversed(t["cols"].get("plan", [])):
+        for b in post.get("bullets", []):
+            if b.startswith("Verwacht:"):
+                m = re.search(r"(\d+(?:[.,]\d+)?)\s*(min|minuten|m\b|u\b|uur|h\b)", b)
+                if m:
+                    n = float(m.group(1).replace(",", "."))
+                    return n * 60 if m.group(2) in ("u", "uur", "h") else n
+    return DEFAULT_EXPECTED_MIN
+
+
+def for_arne(state, now):
+    """What needs Arne, over all repos: ❌ > ⚠️ > decisions that unblock other tickets >
+    other decisions > busy posts that went silent. ✅ posts stay out. Items without a new
+    post for a week go to the bottom, marked `old`."""
+    tickets, features = state["tickets"], state.get("features", {})
+    open_ = [t for t in tickets.values() if not t.get("merged")]
+    waiting_on = {}
+    for t in open_:
+        for dep in t.get("after", []):
+            waiting_on.setdefault(f"{t['repo']}/{dep}", []).append(t["id"])
+    items = []
+    for t in open_:
+        col, post = last_post(t)
+        if not post or post.get("signal") == "ok":
+            continue
+        key = f"{t['repo']}/{t['id']}"
+        item = {"repo": t["repo"], "id": t["id"], "title": t.get("title", ""), "feature": t.get("feature", ""),
+                "goal": features.get(f"{t['repo']}/{t.get('feature', '')}", {}).get("goal", ""),
+                "summary": t.get("summary", ""), "col": col, "post": post,
+                "blocks": sorted(waiting_on.get(key, []))}
+        signal, state_ = post.get("signal"), post["state"]
+        if signal == "block":
+            item["rank"] = RANK_BLOCK
+        elif signal == "warn":
+            item["rank"] = RANK_WARN
+        elif state_ == "you":
+            item["rank"] = RANK_UNBLOCKS if item["blocks"] else RANK_YOU
+        elif state_ == "busy":
+            since = max(post["ts"], t.get("pinged", 0))
+            limit = 2 * expected_minutes(t) * 60
+            if now - since < limit:
+                continue
+            item["rank"], item["silent_since"] = RANK_SILENT, since
+        else:
+            continue
+        item["old"] = now - post["ts"] > OLD_AFTER
+        items.append(item)
+    items.sort(key=lambda i: (i["old"], i["rank"], i["post"]["ts"]))
+    return items
+
+
 def unpost(tickets, key, body):
     """Remove one post (1-based `nr`, default the last) or all posts from a column."""
     if key not in tickets:
@@ -179,6 +248,11 @@ def apply(state, repo, tid, action, body):
     if action == "unpost":
         unpost(tickets, key, body)
         return
+    if action == "ping":
+        if key not in tickets:
+            raise KeyError(key)
+        tickets[key]["pinged"] = time.time()
+        return
 
     now = time.time()
     t = tickets.setdefault(key, {"repo": repo, "id": tid, "cols": {}, "merged": False, "created": now})
@@ -186,6 +260,12 @@ def apply(state, repo, tid, action, body):
         for key in TICKET_FIELDS:
             if body.get(key):
                 t[key] = str(body[key])
+        if body.get("after") is not None:
+            after = [a.strip() for a in str(body["after"]).split(",") if a.strip()]
+            bad = [a for a in after if not ID_RE.match(a)]
+            if bad:
+                raise ValueError(f"after: geen geldig ticket-id: {bad}")
+            t["after"] = after
     elif action == "post":
         col = body.get("col")
         if col not in COLUMNS:
@@ -217,6 +297,9 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/api/state":
             with lock:
                 self.send(200, load())
+        elif url.path == "/api/arne":
+            with lock:
+                self.send(200, {"items": for_arne(load(), time.time())})
         elif url.path == "/api/messages":
             query = {k: v[0] for k, v in parse_qs(url.query).items()}
             with lock:
@@ -227,6 +310,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path == "/api/messages/read":
             return self.mark_read()
+        if self.path == "/api/features":
+            return self.set_feature()
         parts = self.path.strip("/").split("/")
         if len(parts) != 5 or parts[:2] != ["api", "tickets"] or not all(map(ID_RE.match, parts[2:4])):
             return self.send(404, {"error": "verwacht POST /api/tickets/<repo>/<id>/<actie>"})
@@ -245,6 +330,23 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(404, {"error": f"ticket {repo}/{tid} bestaat niet"})
         except (ValueError, json.JSONDecodeError) as e:
             return self.send(400, {"error": str(e)})
+        self.send(200, {"ok": True})
+
+    def set_feature(self):
+        """The goal of a feature branch ("reeks"), shown with every item of that branch."""
+        try:
+            body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+            repo, feature, goal = body.get("repo"), str(body.get("feature") or "").strip(), str(body.get("goal") or "").strip()
+            if not repo or not ID_RE.match(repo) or not feature or not goal:
+                raise ValueError("verwacht repo, feature en goal")
+            if len(goal) > 200:
+                raise ValueError(f"goal: {len(goal)} tekens, max 200")
+        except (ValueError, json.JSONDecodeError) as e:
+            return self.send(400, {"error": str(e)})
+        with lock:
+            state = load()
+            state.setdefault("features", {})[f"{repo}/{feature}"] = {"goal": goal, "updated": time.time()}
+            save(state)
         self.send(200, {"ok": True})
 
     def mark_read(self):

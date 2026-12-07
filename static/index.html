@@ -86,6 +86,24 @@ td.past .state{color:var(--muted)} td.past .state .dot{background:var(--line-str
 .sent li{margin:2px 0;white-space:pre-wrap}
 .sent .who{color:var(--text);font-weight:500}
 
+.tabs{display:flex;gap:4px}
+.tabs button{font:inherit;font-size:12px;background:none;border:1px solid transparent;border-radius:4px;padding:3px 10px;color:var(--muted);cursor:pointer}
+.tabs button.on{border-color:var(--line-strong);background:var(--panel);color:var(--text);font-weight:600}
+.tabs .n{margin-left:4px;font-weight:600;color:var(--you)}
+#arne{padding:0 20px 30px;max-width:900px}
+.item{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--you);border-radius:4px;padding:10px 14px;margin-bottom:10px}
+.item.r0{border-left-color:var(--block)} .item.r1{border-left-color:var(--warn)} .item.r4{border-left-color:var(--block);border-left-style:dashed}
+.item .top{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font-size:12px;color:var(--muted);margin-bottom:6px}
+.item .top b{color:var(--text);font-size:13px}
+.item .silent{color:var(--block);font-weight:600}
+.item .l{margin:2px 0}
+.item .l .k{display:inline-block;width:52px;color:var(--muted);font-size:11px}
+.item .ask{margin-top:4px}
+.item .ask .bul{margin-left:52px}
+.old-items{margin-top:16px;color:var(--muted)}
+.old-items summary{cursor:pointer}
+.old-items li{margin:3px 0}
+
 button.link{font:inherit;font-size:11px;background:none;border:0;padding:0;color:var(--accent);cursor:pointer}
 button.link:hover{text-decoration:underline}
 
@@ -98,11 +116,15 @@ button.link:hover{text-decoration:underline}
 <body>
 <header>
   <h1>Ticket Pipeline</h1>
+  <nav class="tabs"><button data-tab="arne">Voor Arne<span class="n" id="arne-n"></span></button><button data-tab="tickets">Tickets</button></nav>
   <span class="muted" id="conn">verbinden…</span>
   <select id="repo" aria-label="repo"></select>
   <span class="counts" id="counts"></span>
 </header>
 
+<div id="arne"></div>
+
+<div id="tickets">
 <div class="wrap">
 <table>
   <colgroup><col class="tk"><col><col><col><col><col><col></colgroup>
@@ -121,6 +143,7 @@ button.link:hover{text-decoration:underline}
 </div>
 
 <div class="merged" id="merged"></div>
+</div>
 
 <script>
 // A notice board: shows what sessions posted with the `panel` CLI. Generates nothing.
@@ -139,6 +162,11 @@ const ROLE_OF = {impl: "impl", review: "review", orch: "orch", orchestrator: "or
 // Messages per ticket ("repo/id"), rebuilt on every render; drafts survive re-renders.
 let messagesByTicket = {};
 const drafts = new Map();
+
+// Which view: "arne" (default, what needs Arne) or "tickets" (the full board).
+let tab = "arne";
+try { tab = localStorage.getItem("panel-tab") || "arne"; } catch {}
+let arneItems = [];
 
 // The repo filter is remembered per browser; "" means all repos.
 let repoFilter = "";
@@ -294,6 +322,42 @@ function repoSelect(repos) {
   sel.value = repoFilter;
 }
 
+const RANK_MARK = ["❌", "⚠️", "❓", "❓", "💤"];
+
+// "Voor Arne": each item stands on its own — the series and its goal, what the ticket
+// does, what is asked of Arne — with the answer box right there.
+function arneHtml(all) {
+  const items = all.filter(i => !i.old), old = all.filter(i => i.old);
+  const oldHtml = old.length ? `<details class="old-items"${opened.has("arne-old") ? " open" : ""}>
+    <summary>Oud (${old.length}) — al meer dan 7 dagen geen nieuwe post</summary>
+    <ul>${old.map(i => `<li>${RANK_MARK[i.rank]} <span class="mono">${esc(i.repo)}/${esc(i.id)}</span> · ${esc(i.col)} · ${ago(i.post.ts)} · ${mark(i.post)}${inline(headline(i.post))}</li>`).join("")}</ul></details>` : "";
+  if (!items.length) return `<div class="empty">Niets nieuws wacht op jou.</div>${oldHtml}`;
+  return items.map(i => {
+    const tid = `${i.repo}/${i.id}`, p = i.post;
+    const summary = (i.summary || "").split("\n").map(l => l.replace(/^\s*[-*•]\s*/, "").trim()).find(Boolean) || i.title || "";
+    const asks = (p.bullets || []).filter(b => /^(Vraag|Afwijking:)/.test(b));
+    const when = i.silent_since ? `<span class="silent">stil sinds ${ago(i.silent_since)}</span>` : ago(p.ts);
+    const blocks = i.blocks.length ? `<span>· houdt ${esc(i.blocks.join(", "))} tegen</span>` : "";
+    const answer = p.state === "you" ? answerHtml(tid, i.col, p) : "";
+    return `<div class="item r${i.rank}">
+      <div class="top"><span>${RANK_MARK[i.rank]}</span><b class="mono">${esc(tid)}</b><span>${esc(i.title)}</span>
+        <span>· ${esc(i.col)} · ${esc(p.by || "?")} · ${when}</span>${blocks}</div>
+      <div class="l"><span class="k">Reeks</span>${i.goal ? esc(i.goal) : `<span class="muted">geen doel — panel feature ${i.feature ? esc(i.feature) : "&lt;branch&gt;"} --goal "…"</span>`}
+        <span class="muted mono">${esc(i.feature)}</span></div>
+      ${summary ? `<div class="l"><span class="k">Ticket</span>${inline(summary)}</div>` : ""}
+      <div class="l ask"><span class="k">Vraag</span>${mark(p)}${inline(headline(p))}
+        ${asks.length ? `<ul class="bul">${asks.map(b => `<li>${inline(b)}</li>`).join("")}</ul>` : ""}</div>
+      ${answer}</div>`;
+  }).join("") + oldHtml;
+}
+
+function showTab() {
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  document.getElementById("arne").hidden = tab !== "arne";
+  document.getElementById("tickets").hidden = tab !== "tickets";
+  document.getElementById("repo").hidden = tab !== "tickets";
+}
+
 function render(state) {
   messagesByTicket = {};
   (state.messages || []).forEach(m => (messagesByTicket[`${m.repo}/${m.tid}`] ??= []).push(m));
@@ -320,6 +384,9 @@ function render(state) {
     }
   }
   document.getElementById("rows").innerHTML = html;
+  document.getElementById("arne").innerHTML = arneHtml(arneItems);
+  document.getElementById("arne-n").textContent = arneItems.filter(i => !i.old).length || "";
+  showTab();
   document.getElementById("empty").hidden = open.length > 0;
   document.getElementById("counts").innerHTML = countsHtml(open);
 
@@ -406,12 +473,18 @@ function setConn(text, off) {
   el.textContent = text;
   el.classList.toggle("off", !!off);
 }
+let lastArne = "";
 async function poll() {
   try {
-    const res = await fetch("/api/state", {cache: "no-store"});
-    const txt = await res.text();
+    const [res, resArne] = await Promise.all([
+      fetch("/api/state", {cache: "no-store"}), fetch("/api/arne", {cache: "no-store"})]);
+    const [txt, txtArne] = await Promise.all([res.text(), resArne.text()]);
     setConn(`localhost:${location.port || 80}`);
-    if (txt !== last) { last = txt; safeRender(); }
+    if (txt !== last || txtArne !== lastArne) {
+      last = txt; lastArne = txtArne;
+      arneItems = JSON.parse(txtArne).items || [];
+      safeRender();
+    }
   } catch {
     setConn("server niet bereikbaar", true);
   }
@@ -449,7 +522,17 @@ async function sendAnswer(box, text) {
   }
 }
 
+document.addEventListener("toggle", e => {
+  if (e.target.matches?.(".old-items")) e.target.open ? opened.add("arne-old") : opened.delete("arne-old");
+}, true);
+
 document.addEventListener("click", e => {
+  const tabBtn = e.target.closest(".tabs button");
+  if (tabBtn) {
+    tab = tabBtn.dataset.tab;
+    try { localStorage.setItem("panel-tab", tab); } catch {}
+    return showTab();
+  }
   const box = e.target.closest(".answer");
   if (box && e.target.closest(".send")) return sendAnswer(box, box.querySelector("textarea").value);
   if (box && e.target.closest(".agree")) {

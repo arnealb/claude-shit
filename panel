@@ -28,6 +28,12 @@ Berichten tussen sessies (per ticket, aan een rol):
                                           # wacht op een ongelezen bericht: exit 0 bericht,
                                           # 2 timeout, 1 server onbereikbaar
 
+Voor Arne (over alle repos, het dringendste eerst):
+    panel inbox --for arne
+    panel feature feat/intent-classifier --goal "Eén classifier voor alle intenties"
+    panel ticket 04 --after 02,03         # 04 wacht op 02 en 03
+    panel ping [03]                       # lange run: zet de "stil sinds"-klok opnieuw
+
 Kolommen: plan, impl, impl-ok, review, review-ok, commit
 State:    busy (sessie bezig) · you (Arne's beurt) · done
 """
@@ -128,6 +134,39 @@ def inbox(args, repo, tid):
         decision = "  (Arne: dit is zijn beslissing)" if m["by"] == "arne" else ""
         print(f"── {m['repo']}/{m['tid']} · van {m['by']} · {when}{decision}\n{m['text']}\n")
     request("POST", "/api/messages/read", {"ids": [m["id"] for m in messages]})
+
+
+MARK = {0: "❌", 1: "⚠️ ", 2: "❓", 3: "❓", 4: "💤"}
+
+
+def for_arne():
+    items = request("GET", "/api/arne")["items"]
+    if not items:
+        print("panel: niets wacht op Arne")
+        return
+    old = [i for i in items if i.get("old")]
+    for i in items:
+        if i.get("old"):
+            continue
+        post = i["post"]
+        age = int((time.time() - (i.get("silent_since") or post["ts"])) // 60)
+        silent = f" · stil sinds {age} min" if "silent_since" in i else f" · {age} min"
+        blocks = f" · houdt {', '.join(i['blocks'])} tegen" if i["blocks"] else ""
+        print(f"{MARK[i['rank']]} {i['repo']}/{i['id']} · {i['col']} · {post.get('by', '?')}{silent}{blocks}")
+        print(f"   reeks:  {i['goal'] or '(geen doel; panel feature ' + (i['feature'] or '<branch>') + ' --goal …)'}"
+              f" [{i['feature'] or '-'}]")
+        first = next((l.strip(" -•*") for l in i["summary"].splitlines() if l.strip()), "") or i["title"]
+        print(f"   ticket: {first}")
+        print(f"   vraag:  {post['text']}")
+        for b in post.get("bullets", []):
+            if b.startswith(("Vraag", "Afwijking:")):
+                print(f"           - {b}")
+        print()
+    if old:
+        print(f"── oud: {len(old)} items zonder nieuwe post in meer dan 7 dagen")
+        for i in old:
+            days = int((time.time() - i["post"]["ts"]) // 86400)
+            print(f"   {MARK[i['rank']]} {i['repo']}/{i['id']} · {i['col']} · {days}d · {i['post']['text'][:70]}")
 
 
 def wait(args, repo, tid):
@@ -237,6 +276,11 @@ def main():
     t.add_argument("--feature", help="feature-branch waar het ticket in gemerged wordt")
     t.add_argument("--file", help="pad naar het ticketbestand (wordt absoluut opgeslagen)")
     t.add_argument("--summary", help="kort overzicht van het ticket in bullets; '-' leest stdin")
+    t.add_argument("--after", help="ids van tickets waar dit ticket op wacht, bv. 02,03 ('' wist)")
+
+    f = sub.add_parser("feature", help="het doel van een feature-branch (reeks) vastleggen")
+    f.add_argument("feature", help="de feature-branch, bv. feat/intent-classifier")
+    f.add_argument("--goal", required=True, help="reeks en doel in één zin")
 
     s = sub.add_parser("post", help="een post in een kolom zetten")
     s.add_argument("col", choices=COLUMNS)
@@ -264,12 +308,15 @@ def main():
                         ("wait", "wachten tot er een ongelezen bericht is (exit 0 bericht, 2 timeout, 1 server weg)")):
         w = sub.add_parser(name, help=help_)
         w.add_argument("id", nargs="?")
-        w.add_argument("--to", required=True, type=role, help="voor welke rol: impl, review, orch of planner")
+        w.add_argument("--to", required=name == "wait", type=role, help="voor welke rol: impl, review, orch of planner")
+        if name == "inbox":
+            w.add_argument("--for", dest="for_", choices=["arne"], help="arne: wat er op Arne wacht, over alle repos")
         w.add_argument("--feature", help="alle tickets van deze feature-branch (zonder id)")
         if name == "wait":
             w.add_argument("--timeout", type=duration, default=duration("90m"), help="bv. 90m (default), 2h")
 
     for name, help_ in (("merged", "ticket als gemerged markeren"), ("remove", "ticket verwijderen"),
+                        ("ping", "lange run: zet de 'stil sinds'-klok van het ticket opnieuw"),
                         ("show", "tonen; zonder id alle tickets, met --repo alleen die repo")):
         sub.add_parser(name, help=help_).add_argument("id", nargs="?")
 
@@ -280,10 +327,18 @@ def main():
 
     if args.cmd == "show":
         return show(request("GET", "/api/state"), args.repo or (repo_name() if args.id else None), args.id)
+    if args.cmd == "inbox" and args.for_ == "arne":
+        return for_arne()
+    if args.cmd == "inbox" and not args.to:
+        sys.exit("panel: geef --to <rol>, of --for arne")
 
     repo = args.repo or repo_name()
     if not repo:
         sys.exit("panel: geen repo — draai dit in de repo (of een worktree ervan) of geef --repo op")
+
+    if args.cmd == "feature":
+        request("POST", "/api/features", {"repo": repo, "feature": args.feature, "goal": args.goal})
+        return print(f"panel: {repo} {args.feature} → doel vastgelegd")
 
     if args.cmd in ("inbox", "wait"):
         tid = args.id or (None if args.feature else worktree_name())
@@ -296,7 +351,8 @@ def main():
     body = {}
     if args.cmd == "ticket":
         summary = sys.stdin.read() if args.summary == "-" else args.summary
-        body = {"title": args.title, "feature": args.feature, "summary": summary and summary.strip()}
+        body = {"title": args.title, "feature": args.feature, "summary": summary and summary.strip(),
+                "after": args.after}
         if args.file:
             path = Path(args.file).expanduser().resolve()
             if not path.is_file():

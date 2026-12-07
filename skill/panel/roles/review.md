@@ -8,6 +8,8 @@ Bij de start lees je `panel inbox --to review`: de review prompt kan daar staan.
 post met `--state you` start je `panel wait --to review` op de achtergrond (zie
 "Berichten en wachten" in `../SKILL.md`); word je gewekt, lees `panel inbox --to review`
 en ga verder.
+Draai je iets dat langer duurt dan 10 min (een run, de volledige suite), roep dan
+tussendoor `panel ping` aan; anders toont het panel je ticket als stil gevallen.
 
 ## Zo schrijf je een post
 

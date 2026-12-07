@@ -46,8 +46,8 @@ class PanelTest(unittest.TestCase):
         cls.server.wait()
         cls.tmp.cleanup()
 
-    def panel(self, *args, stdin=None):
-        return subprocess.run([sys.executable, str(ROOT / "panel"), *args, "--repo", "testrepo"],
+    def panel(self, *args, stdin=None, repo="testrepo"):
+        return subprocess.run([sys.executable, str(ROOT / "panel"), *args, "--repo", repo],
                               input=stdin, capture_output=True, text=True,
                               env={**os.environ, "PANEL_URL": self.url}, cwd=self.tmp.name)
 
@@ -153,6 +153,41 @@ class PanelTest(unittest.TestCase):
         token = re.search(r'const TOKEN = "([^"]+)"', page).group(1)
         self.assertEqual(self.send_as_arne("15", "impl", "1 ja, 2 nee", token), 200)
         self.assertEqual(self.unread("15", "impl")[0]["by"], "arne")
+
+    def test_for_arne_orders_by_urgency(self):
+        def post(tid, col, state, text, signal=None):
+            args = ["post", col, tid, "--state", state, "--by", "impl"] + (["--signal", signal] if signal else [])
+            r = self.panel(*args, stdin=text, repo="arne")
+            self.assertEqual(r.returncode, 0, r.stderr)
+
+        self.panel("feature", "feat/a", "--goal", "Weigervragen voor de bot", repo="arne")
+        for tid in "abcdefgh":
+            self.panel("ticket", tid, "--feature", "feat/a", "--summary", f"- ticket {tid} doet iets", repo="arne")
+        self.panel("ticket", "e", "--after", "d", repo="arne")
+        post("a", "plan", "you", "Plan klaar; 1 vraag.\n- Vraag 1: x? → voorstel: ja\n")
+        post("b", "review", "you", "Tests rood.\n- Afwijking: 4 tests rood\n", "block")
+        post("c", "impl", "you", "Groter dan gepland.\n- Afwijking: 167 i.p.v. 31\n", "warn")
+        post("d", "plan", "you", "Plan klaar; wacht op je ja.\n")
+        post("f", "plan", "done", "Plan klaar.\n- Verwacht: 1 bestand, 0,01 min\n")
+        post("f", "impl", "busy", "Bouwt.\n")
+        post("g", "commit", "you", "Klaar om te committen.\n", "ok")
+        post("h", "impl", "busy", "Bouwt.\n")
+        time.sleep(1.3)
+
+        items = [i for i in json.loads(urllib.request.urlopen(self.url + "/api/arne").read())["items"] if i["repo"] == "arne"]
+        self.assertEqual([i["id"] for i in items], ["b", "c", "d", "a", "f"])
+        self.assertEqual(items[2]["blocks"], ["e"])
+        self.assertEqual(items[0]["goal"], "Weigervragen voor de bot")
+        self.assertIn("silent_since", items[4])
+
+        out = self.panel("inbox", "--for", "arne", repo="arne").stdout
+        self.assertLess(out.index("arne/b"), out.index("arne/c"))
+        self.assertIn("houdt e tegen", out)
+        self.assertIn("stil sinds", out)
+
+        self.panel("ping", "f", repo="arne")
+        items = json.loads(urllib.request.urlopen(self.url + "/api/arne").read())["items"]
+        self.assertNotIn("f", [i["id"] for i in items if i["repo"] == "arne"])
 
 
 if __name__ == "__main__":
