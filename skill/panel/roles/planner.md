@@ -51,7 +51,8 @@ Een ticket gaat pas naar een implementatie-sessie als `Open` leeg is, of als Arn
 
 **Panel:** zolang het grillen loopt, staat het ticket in kolom `plan` met `--state you`.
 Elke ronde is één post: kopregel `Grillen: ronde N, K vragen open.`, de vragen als
-`Vraag 1:`… bullets. Klaar: `--state done`, kopregel `Gedeeld begrip staat in het
+`Vraag 1:`… bullets. Daarna start je `panel wait <id> --to planner` op de achtergrond:
+Arne kan in het panel antwoorden (zie "Berichten en wachten" in `../SKILL.md`). Klaar: `--state done`, kopregel `Gedeeld begrip staat in het
 ticket; klaar voor de bouw.`
 
 ```

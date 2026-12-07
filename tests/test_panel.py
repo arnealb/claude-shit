@@ -4,12 +4,14 @@
 """
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -90,6 +92,67 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.last_post("04", "review")["signal"], "ok")
         self.assertIn("✅ Review klaar.", self.panel("show", "04").stdout)
+
+    def unread(self, tid, to):
+        q = f"/api/messages?repo=testrepo&id={tid}&to={to}&unread=1"
+        return json.loads(urllib.request.urlopen(self.url + q).read())["messages"]
+
+    def send_as_arne(self, tid, to, text, token):
+        req = urllib.request.Request(f"{self.url}/api/tickets/testrepo/{tid}/send", method="POST",
+                                     data=json.dumps({"to": to, "by": "arne", "text": text, "token": token}).encode(),
+                                     headers={"Content-Type": "application/json"})
+        try:
+            return urllib.request.urlopen(req).status
+        except urllib.error.HTTPError as e:
+            return e.code
+
+    def test_send_then_inbox_shows_and_marks_read(self):
+        r = self.panel("send", "10", "--to", "impl", "--by", "orch", stdin="Bouw ticket 10 volgens het plan.\n")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(len(self.unread("10", "impl")), 1)
+        r = self.panel("inbox", "10", "--to", "impl")
+        self.assertIn("van orch", r.stdout)
+        self.assertIn("Bouw ticket 10 volgens het plan.", r.stdout)
+        self.assertEqual(self.unread("10", "impl"), [])
+        self.assertIn("geen ongelezen", self.panel("inbox", "10", "--to", "impl").stdout)
+
+    def test_orchestrator_alias(self):
+        self.panel("send", "11", "--to", "orchestrator", "--by", "impl", "-m", "Plan staat in de plan-kolom.")
+        self.assertEqual(len(self.unread("11", "orch")), 1)
+
+    def test_wait_returns_0_on_message_and_2_on_timeout(self):
+        r = self.panel("wait", "12", "--to", "review", "--timeout", "1s")
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.panel("send", "12", "--to", "review", "--by", "orch", "-m", "Start de review.")
+        r = self.panel("wait", "12", "--to", "review", "--timeout", "5s")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("panel inbox --to review", r.stdout)
+
+    def test_wait_by_feature(self):
+        self.panel("ticket", "13", "--feature", "feat/x", "--title", "t")
+        self.panel("send", "13", "--to", "orch", "--by", "impl", "-m", "Build klaar.")
+        r = self.panel("wait", "--feature", "feat/x", "--to", "orch", "--timeout", "5s")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        r = self.panel("wait", "--feature", "feat/y", "--to", "orch", "--timeout", "1s")
+        self.assertEqual(r.returncode, 2)
+
+    def test_wait_returns_1_when_server_is_gone(self):
+        r = subprocess.run([sys.executable, str(ROOT / "panel"), "wait", "14", "--to", "impl", "--repo", "testrepo"],
+                           capture_output=True, text=True, cwd=self.tmp.name,
+                           env={**os.environ, "PANEL_URL": f"http://127.0.0.1:{free_port()}", "PANEL_WAIT_GRACE": "0"})
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("niet bereikbaar", r.stderr)
+
+    def test_only_the_panel_page_can_send_as_arne(self):
+        r = self.panel("send", "15", "--to", "impl", "--by", "arne", "-m", "ja")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("--by arne kan niet", r.stderr)
+        self.assertEqual(self.send_as_arne("15", "impl", "ja", "fout-token"), 400)
+
+        page = urllib.request.urlopen(self.url + "/").read().decode()
+        token = re.search(r'const TOKEN = "([^"]+)"', page).group(1)
+        self.assertEqual(self.send_as_arne("15", "impl", "1 ja, 2 nee", token), 200)
+        self.assertEqual(self.unread("15", "impl")[0]["by"], "arne")
 
 
 if __name__ == "__main__":

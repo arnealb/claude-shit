@@ -21,6 +21,13 @@ alle fouten in één keer.
     panel merged 03
     panel show [03]                 # buiten de repo: panel show 03 --repo genai-taxie
 
+Berichten tussen sessies (per ticket, aan een rol):
+    panel send [03] --to impl|review|orch|planner --by <rol> <<'EOF' … EOF
+    panel inbox [03] --to impl            # ongelezen berichten tonen en als gelezen markeren
+    panel wait [03 | --feature <branch>] --to orch [--timeout 90m]
+                                          # wacht op een ongelezen bericht: exit 0 bericht,
+                                          # 2 timeout, 1 server onbereikbaar
+
 Kolommen: plan, impl, impl-ok, review, review-ok, commit
 State:    busy (sessie bezig) · you (Arne's beurt) · done
 """
@@ -29,13 +36,20 @@ import json
 import os
 import subprocess
 import sys
+import time
 import urllib.error
+import urllib.parse
 import urllib.request
+from datetime import datetime
 from pathlib import Path
 
 URL = os.environ.get("PANEL_URL", "http://127.0.0.1:7777").rstrip("/")
 COLUMNS = ["plan", "impl", "impl-ok", "review", "review-ok", "commit"]
 STATES = ["busy", "you", "done"]
+ROLES = ["impl", "review", "orch", "planner"]
+ROLE_ALIASES = {"orchestrator": "orch", "implementation": "impl", "implementatie": "impl"}
+WAIT_POLL = 5  # seconds between checks in `panel wait`
+WAIT_GRACE = float(os.environ.get("PANEL_WAIT_GRACE", "60"))  # tolerate a server restart this long
 
 
 def git(*args):
@@ -76,6 +90,71 @@ def request(method, path, body=None):
         sys.exit(f"panel: {json.loads(e.read()).get('error', e)}")
     except urllib.error.URLError:
         sys.exit(f"panel: server niet bereikbaar op {URL} (draait server.py?)")
+
+
+def role(value):
+    value = ROLE_ALIASES.get(value, value)
+    if value not in ROLES:
+        raise argparse.ArgumentTypeError(f"kies uit {', '.join(ROLES)}")
+    return value
+
+
+def duration(value):
+    """'90m', '2h', '30s' or plain seconds."""
+    units = {"s": 1, "m": 60, "h": 3600}
+    try:
+        return float(value[:-1]) * units[value[-1]] if value[-1] in units else float(value)
+    except (ValueError, IndexError):
+        raise argparse.ArgumentTypeError("bv. 90m, 2h of 30s")
+
+
+def message_query(args, repo, tid):
+    """Which messages: one ticket, a feature branch, or (without either) the whole repo."""
+    query = {"to": args.to, "repo": repo, "unread": "1"}
+    if tid:
+        query["id"] = tid
+    elif args.feature:
+        query["feature"] = args.feature
+    return "/api/messages?" + urllib.parse.urlencode(query)
+
+
+def inbox(args, repo, tid):
+    messages = request("GET", message_query(args, repo, tid))["messages"]
+    if not messages:
+        print(f"panel: geen ongelezen berichten voor {args.to}")
+        return
+    for m in messages:
+        when = datetime.fromtimestamp(m["ts"]).strftime("%H:%M")
+        decision = "  (Arne: dit is zijn beslissing)" if m["by"] == "arne" else ""
+        print(f"── {m['repo']}/{m['tid']} · van {m['by']} · {when}{decision}\n{m['text']}\n")
+    request("POST", "/api/messages/read", {"ids": [m["id"] for m in messages]})
+
+
+def wait(args, repo, tid):
+    """Block until there is an unread message. Deadline on the wall clock, so a sleeping Mac
+    does not stretch it."""
+    deadline = time.time() + args.timeout
+    path, failing_since = message_query(args, repo, tid), None
+    while True:
+        try:
+            with urllib.request.urlopen(URL + path, timeout=5) as resp:
+                messages = json.loads(resp.read())["messages"]
+            failing_since = None
+        except (urllib.error.URLError, OSError, ValueError):
+            failing_since = failing_since or time.time()
+            if time.time() - failing_since >= WAIT_GRACE:
+                print(f"panel: server niet bereikbaar op {URL}; wachten gestopt", file=sys.stderr)
+                sys.exit(1)
+            messages = []
+        if messages:
+            where = ", ".join(sorted({f"{m['repo']}/{m['tid']}" for m in messages}))
+            print(f"panel: {len(messages)} nieuw bericht{'en' if len(messages) > 1 else ''} voor "
+                  f"{args.to} ({where}); lees met: panel inbox --to {args.to}")
+            sys.exit(0)
+        if time.time() >= deadline:
+            print(f"panel: geen bericht voor {args.to} binnen de timeout")
+            sys.exit(2)
+        time.sleep(min(WAIT_POLL, max(0.0, deadline - time.time())))
 
 
 def parse_post(raw):
@@ -129,6 +208,11 @@ def show(state, repo, tid):
                     print(f"- {b}")
                 for c in p.get("copy", []):
                     print(f"```{c['label']}\n{c['text']}\n```")
+        msgs = [m for m in state.get("messages", []) if m["repo"] == t["repo"] and m["tid"] == t["id"]]
+        for m in msgs:
+            when = datetime.fromtimestamp(m["ts"]).strftime("%d-%m %H:%M")
+            print(f"\n── bericht {m['by']} → {m['to']} · {when} · {'gelezen' if m['read'] else 'ongelezen'}")
+            print(m["text"])
         return
     shown = sorted((t for t in tickets.values() if not repo or t["repo"] == repo),
                    key=lambda t: (t["repo"], t.get("feature", ""), t["id"]))
@@ -170,6 +254,21 @@ def main():
     which.add_argument("--nr", type=int, help="nummer van de post, zoals `panel show <id>` het toont")
     which.add_argument("--all", action="store_true", help="alle posts in de kolom")
 
+    se = sub.add_parser("send", help="een bericht aan de sessie in een rol van dit ticket")
+    se.add_argument("id", nargs="?")
+    se.add_argument("--to", required=True, type=role, help="impl, review, orch of planner")
+    se.add_argument("--by", required=True, help="wie stuurt (je eigen rol)")
+    se.add_argument("-m", "--message", help="de tekst; zonder -m wordt stdin gelezen")
+
+    for name, help_ in (("inbox", "ongelezen berichten tonen en als gelezen markeren"),
+                        ("wait", "wachten tot er een ongelezen bericht is (exit 0 bericht, 2 timeout, 1 server weg)")):
+        w = sub.add_parser(name, help=help_)
+        w.add_argument("id", nargs="?")
+        w.add_argument("--to", required=True, type=role, help="voor welke rol: impl, review, orch of planner")
+        w.add_argument("--feature", help="alle tickets van deze feature-branch (zonder id)")
+        if name == "wait":
+            w.add_argument("--timeout", type=duration, default=duration("90m"), help="bv. 90m (default), 2h")
+
     for name, help_ in (("merged", "ticket als gemerged markeren"), ("remove", "ticket verwijderen"),
                         ("show", "tonen; zonder id alle tickets, met --repo alleen die repo")):
         sub.add_parser(name, help=help_).add_argument("id", nargs="?")
@@ -185,6 +284,11 @@ def main():
     repo = args.repo or repo_name()
     if not repo:
         sys.exit("panel: geen repo — draai dit in de repo (of een worktree ervan) of geef --repo op")
+
+    if args.cmd in ("inbox", "wait"):
+        tid = args.id or (None if args.feature else worktree_name())
+        return (inbox if args.cmd == "inbox" else wait)(args, repo, tid)
+
     tid = args.id or worktree_name()
     if not tid:
         sys.exit("panel: geen ticket id — geef er een op of draai dit in een ticket-worktree")
@@ -200,6 +304,13 @@ def main():
             body["ticket_file"] = str(path)
     elif args.cmd == "unpost":
         body = {"col": args.col, "nr": args.nr, "all": args.all}
+    elif args.cmd == "send":
+        if args.by.strip().lower() == "arne":
+            sys.exit("panel: --by arne kan niet; alleen Arne zelf antwoordt, vanuit het panel")
+        if args.message is None and sys.stdin.isatty():
+            sys.exit("panel: geef de tekst met -m of via stdin")
+        text = args.message if args.message is not None else sys.stdin.read()
+        body = {"to": args.to, "by": args.by, "text": text}
     elif args.cmd == "post":
         if args.message is None and sys.stdin.isatty():
             sys.exit("panel: geef de tekst met -m of via stdin")
@@ -207,6 +318,8 @@ def main():
         body = {"col": args.col, "state": args.state, "signal": args.signal, "by": args.by, **parse_post(raw)}
 
     request("POST", f"/api/tickets/{repo}/{tid}/{args.cmd}", body)
+    if args.cmd == "send":
+        return print(f"panel: {repo}/{tid} → bericht aan {args.to}")
     print(f"panel: {repo}/{tid} → {args.cmd}"
           + (f" {args.col} ({args.state}{', ' + args.signal if args.signal else ''})" if args.cmd == "post" else ""))
 

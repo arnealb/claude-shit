@@ -32,6 +32,21 @@ Elke post moet te begrijpen zijn voor iemand die een dag weg was en de chat niet
 5. **Post bij elke deelstap en bij elke nieuwe bevinding** een nieuwe `--state busy`-post,
    niet alleen bij faseovergangen.
 
+## Berichten in plaats van plakken
+
+- **Prompts en antwoorden stuur je met `panel send`:** de startprompt naar
+  `--to impl`, de review prompt naar `--to review`, een antwoord aan de sessie die het
+  vroeg. Arne start een sessie dan met "gebruik de panel-skill, lees je inbox". Een
+  kopieerblok is alleen nog een fallback: server weg, of Arne vraagt erom.
+- **Rapporten lees je zelf** met `panel show <id>`; Arne hoeft niets te plakken.
+- **Wachten:** `panel wait --feature <branch> --to orch` op de achtergrond (zie
+  "Berichten en wachten" in `../SKILL.md`); word je gewekt, lees
+  `panel inbox --feature <branch> --to orch`.
+- **Je bent afwijkingsbewaker.** Arne hoort van jou alleen ⚠️, ❌ en beslissingen die
+  hij moet nemen: `--state you` met `--signal`. Klopt alles, post dan `--signal ok
+  --state done` en zeg verder niets. Een plan goedkeuren mag je alleen zelf als de README
+  van de reeks "Delegatie: plannen binnen scope" zegt; anders beslist Arne.
+
 ## Als Arne een bericht van een sessie plakt
 
 Arne leest het bericht van de sessie vaak niet zelf. Jouw antwoord is daarom een

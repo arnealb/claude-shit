@@ -4,6 +4,10 @@ Je bouwt één ticket in zijn eigen worktree en volgt de werkafspraken uit de RE
 de ticketmap. De worktree-naam is het ticket-id, dus je laat het id weg. Regels voor
 elke rol: `../SKILL.md`.
 
+Bij de start lees je `panel inbox --to impl`: je opdracht kan daar staan. Na elke post
+met `--state you` start je `panel wait --to impl` op de achtergrond (zie "Berichten en
+wachten" in `../SKILL.md`); word je gewekt, lees `panel inbox --to impl` en ga verder.
+
 ## Zo schrijf je een post
 
 Elke post moet te begrijpen zijn voor iemand die een dag weg was en de chat niet opent.

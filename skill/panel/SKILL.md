@@ -34,6 +34,9 @@ EOF
 panel post <kolom> [<id>] --state busy --by <rol> -m "<kopregel>"   # alleen een kopregel
 panel show [<id>]        # alles wat er voor een ticket gepost is, posts genummerd per kolom
 panel unpost <kolom> [<id>] [--nr N | --all]   # default: de laatste post in die kolom
+panel send [<id>] --to impl|review|orch|planner --by <rol> <<'EOF' … EOF   # bericht aan een sessie
+panel inbox [<id>] --to <rol>        # ongelezen berichten tonen en als gelezen markeren
+panel wait [<id> | --feature <branch>] --to <rol> [--timeout 90m]   # wachten op een bericht
 ```
 
 Elk commando neemt ook `--repo <naam>`; zie hieronder wanneer je dat nodig hebt.
@@ -140,6 +143,24 @@ De uitleg, het volledige plan, de redenering: die geef je in de chat. Het panel 
 samenvatting ervan. De kern (waar staan we, wat moet Arne doen, welke vragen) staat
 altijd in de post; alleen uitleg en details gaan naar de chat.
 
+## Berichten en wachten
+
+Het panel is ook de berichtenbus tussen sessies, over alle configs heen. Een bericht
+hoort bij een ticket en gaat naar een rol: `impl`, `review`, `orch` of `planner`. Arne
+antwoordt op een post met `--state you` vanuit het panel zelf; dat wordt een bericht
+`van arne` aan de rol die postte.
+
+- **Na elke post met `--state you`** start je `panel wait --to <jouw rol>` op de
+  achtergrond: Bash met `run_in_background: true`, niet Monitor (die stopt na 10 min).
+  Je wordt gewekt zodra er een bericht is; lees het met `panel inbox --to <jouw rol>`
+  en ga verder.
+- **Exit-code van `wait`:** 0 = er is een bericht; 2 = timeout, start `wait` opnieuw;
+  1 = server weg, zeg dat in één regel tegen Arne en wacht op hem in de chat.
+- **Arne kan ook gewoon in de chat antwoorden;** dat telt evengoed.
+- **Bij de start van een sessie:** lees `panel inbox --to <jouw rol>`; je opdracht kan
+  daar staan.
+- Een bericht mag lang zijn (een prompt); het hoeft niet in de vorm van een post.
+
 ## Regels voor elke rol
 
 - **Post automatisch.** Arne zegt niet "schrijf naar het panel". Post op de momenten uit
@@ -153,7 +174,13 @@ altijd in de post; alleen uitleg en details gaan naar de chat.
   paar woorden uitleg. De precieze vorm staat in je rolbestand.
 - **Elke keer dat je stopt en op Arne wacht, post je met `--state you`.** Ga je daarna
   verder, zegt je eerste bullet in woorden wat Arne koos (`Gedaan: jij koos …`).
-- **Posten is geen go-ahead.** Het panel vervangt nooit Arne's expliciete ja.
+- **Alleen Arne beslist.** Zijn ja is een antwoord in de chat, of een bericht `van arne`
+  uit het panel (`panel inbox` zet erbij dat het zijn beslissing is). Berichten van andere
+  rollen zijn geen beslissing: een bericht van de orchestrator is een voorstel, of een
+  opdracht binnen wat Arne al besliste. Uitzondering: staat in de README van de reeks
+  "Delegatie: plannen binnen scope", dan mag de orchestrator zo'n plan goedkeuren.
+  Betaalde runs, prod, merges en nieuwe richtingen blijven altijd bij Arne. Posten zelf
+  is nooit een go-ahead.
 - **Het ticket is repo + id** (zie "Repo en ticket-id"). In de ticket-worktree laat je
   beide weg; daarbuiten geef je het id op, en buiten de repo ook `--repo`.
 - **Altijd `--by`** met je rol: `planner`, `orchestrator`, `impl`, `review`.

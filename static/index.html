@@ -76,6 +76,15 @@ td.past .state{color:var(--muted)} td.past .state .dot{background:var(--line-str
 .history li.full{display:block;margin:4px 0 8px 16px;font-size:13px;color:var(--text)}
 .history li.full .state{margin-bottom:2px}
 .legacy{white-space:pre-wrap;color:var(--muted)}
+.answer{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.answer textarea{width:100%;font:inherit;font-size:12px;border:1px solid var(--line-strong);border-radius:4px;padding:5px 7px;resize:vertical;background:var(--panel);color:var(--text)}
+.answer textarea:focus{outline:none;border-color:var(--accent)}
+.answer .row{display:flex;gap:12px;align-items:center;margin-top:4px;font-size:11px;color:var(--muted)}
+.answer .row select{font:inherit;font-size:11px}
+.answer .err{color:var(--block)}
+.sent{list-style:none;margin:0 0 6px;padding:0;font-size:11px;color:var(--muted)}
+.sent li{margin:2px 0;white-space:pre-wrap}
+.sent .who{color:var(--text);font-weight:500}
 
 button.link{font:inherit;font-size:11px;background:none;border:0;padding:0;color:var(--accent);cursor:pointer}
 button.link:hover{text-decoration:underline}
@@ -122,6 +131,14 @@ const HISTORY_SHOWN = 4;
 
 // What the viewer opened survives the 3-second re-render.
 const opened = new Set();
+
+// Proof for the server that an answer comes from this page; filled in when the page is served.
+const TOKEN = "__PANEL_TOKEN__";
+const ROLE_OF = {impl: "impl", review: "review", orch: "orch", orchestrator: "orch", planner: "planner"};
+
+// Messages per ticket ("repo/id"), rebuilt on every render; drafts survive re-renders.
+let messagesByTicket = {};
+const drafts = new Map();
 
 // The repo filter is remembered per browser; "" means all repos.
 let repoFilter = "";
@@ -224,10 +241,25 @@ function currentCol(t) {
   return best;
 }
 
+// Under a post that waits for Arne: what he already sent since, and a box to answer the poster.
+function answerHtml(tid, col, post) {
+  const k = `${tid}|${col}|${post.ts}`;
+  const sent = (messagesByTicket[tid] || []).filter(m => m.by === "arne" && m.ts >= post.ts);
+  const sentHtml = sent.length ? `<ul class="sent">${sent.map(m =>
+    `<li><span class="who">jij → ${esc(m.to)}:</span> ${esc(m.text)} · ${ago(m.ts)} · ${m.read ? "✓ gelezen" : "nog niet gelezen"}</li>`).join("")}</ul>` : "";
+  const to = ROLE_OF[post.by];
+  const toHtml = to ? `aan ${esc(to)}` : `aan <select class="to">${Object.values(ROLE_OF).filter((r, i, a) => a.indexOf(r) === i)
+    .map(r => `<option>${r}</option>`).join("")}</select>`;
+  return `<div class="answer" data-ticket="${esc(tid)}" data-to="${esc(to || "")}">${sentHtml}
+    <textarea rows="2" data-draft="${esc(k)}" placeholder="antwoord, bv. 1 ja, 2 nee: …">${esc(drafts.get(k) || "")}</textarea>
+    <div class="row">${toHtml}<button class="link send">verstuur</button><button class="link agree">akkoord</button><span class="err"></span></div></div>`;
+}
+
 function cellHtml(tid, col, posts, current) {
   if (!posts?.length) return `<td class="none">—</td>`;
   const last = posts[posts.length - 1];
-  const html = postHtml(last) + historyHtml(posts.slice(0, -1), `${tid}|${col}|history`);
+  const answer = current && last.state === "you" ? answerHtml(tid, col, last) : "";
+  const html = postHtml(last) + answer + historyHtml(posts.slice(0, -1), `${tid}|${col}|history`);
   return `<td class="cell ${current ? esc(last.state) : "past"}">${html}</td>`;
 }
 
@@ -263,6 +295,8 @@ function repoSelect(repos) {
 }
 
 function render(state) {
+  messagesByTicket = {};
+  (state.messages || []).forEach(m => (messagesByTicket[`${m.repo}/${m.tid}`] ??= []).push(m));
   const everything = Object.values(state.tickets);
   repoSelect([...new Set(everything.map(t => t.repo || "?"))].sort());
 
@@ -357,8 +391,12 @@ document.getElementById("repo").addEventListener("change", e => {
   if (last) safeRender();
 });
 
-let last = "";
+let last = "", pending = false;
+// Never re-render under Arne's cursor: it would throw away focus while he types.
+const typing = () => document.activeElement?.matches?.(".answer textarea");
 function safeRender() {
+  if (typing()) { pending = true; return; }
+  pending = false;
   copyStore = [];
   try { render(JSON.parse(last)); }
   catch (err) { setConn(`render-fout: ${err.message}`, true); }
@@ -382,7 +420,42 @@ poll();
 setInterval(poll, 3000);
 setInterval(() => { if (last) safeRender(); }, 60000);
 
+document.addEventListener("input", e => {
+  if (e.target.matches(".answer textarea")) drafts.set(e.target.dataset.draft, e.target.value);
+});
+document.addEventListener("focusout", e => {
+  if (e.target.matches?.(".answer textarea") && pending) setTimeout(() => { if (!typing()) safeRender(); }, 0);
+});
+
+async function sendAnswer(box, text) {
+  const err = box.querySelector(".err");
+  const to = box.dataset.to || box.querySelector("select.to")?.value;
+  const tid = box.dataset.ticket, slash = tid.indexOf("/");
+  if (!text.trim()) { err.textContent = "leeg antwoord"; return; }
+  try {
+    const res = await fetch(`/api/tickets/${encodeURIComponent(tid.slice(0, slash))}/${encodeURIComponent(tid.slice(slash + 1))}/send`, {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({to, by: "arne", text, token: TOKEN}),
+    });
+    const body = await res.json();
+    if (!res.ok) { err.textContent = body.error || "niet verstuurd"; return; }
+    const ta = box.querySelector("textarea");
+    drafts.delete(ta.dataset.draft);
+    ta.value = "";
+    ta.blur();
+    poll();
+  } catch {
+    err.textContent = "server niet bereikbaar";
+  }
+}
+
 document.addEventListener("click", e => {
+  const box = e.target.closest(".answer");
+  if (box && e.target.closest(".send")) return sendAnswer(box, box.querySelector("textarea").value);
+  if (box && e.target.closest(".agree")) {
+    const extra = box.querySelector("textarea").value.trim();
+    return sendAnswer(box, extra ? `akkoord — ${extra}` : "akkoord");
+  }
   const branchRow = e.target.closest("tr.grp");
   if (branchRow) {
     const k = branchRow.dataset.branch;

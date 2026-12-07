@@ -4,6 +4,11 @@ Je draait na `/clear` (of in een verse sessie) in de worktree van het ticket, ge
 met de review prompt van de orchestrator. Je laat het id weg. Regels voor elke rol:
 `../SKILL.md`. Je post alles in kolom `review`.
 
+Bij de start lees je `panel inbox --to review`: de review prompt kan daar staan. Na elke
+post met `--state you` start je `panel wait --to review` op de achtergrond (zie
+"Berichten en wachten" in `../SKILL.md`); word je gewekt, lees `panel inbox --to review`
+en ga verder.
+
 ## Zo schrijf je een post
 
 Elke post moet te begrijpen zijn voor iemand die een dag weg was en de chat niet opent.
