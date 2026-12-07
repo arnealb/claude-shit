@@ -9,6 +9,7 @@
   --bg:#f7f7f5; --panel:#ffffff; --soft:#f3f3f0; --line:#e6e5e0; --line-strong:#d6d4cd;
   --text:#24231f; --muted:#7a776f; --accent:#2f5bd3;
   --you:#c2730a; --busy:#2f5bd3;
+  --warn:#d4a106; --warn-bg:#fdf6dc; --block:#c8321f; --block-bg:#fcebe8;
 }
 *{box-sizing:border-box}
 html,body{background:var(--bg);color:var(--text)}
@@ -60,6 +61,9 @@ td.none{color:var(--line-strong)}
 td.past .state{color:var(--muted)} td.past .state .dot{background:var(--line-strong)}
 
 .head{font-weight:500}
+.post.sig-warn,.post.sig-block{border-radius:4px;padding:4px 6px;margin:0 -6px}
+.post.sig-warn{background:var(--warn-bg);box-shadow:inset 2px 0 0 var(--warn)}
+.post.sig-block{background:var(--block-bg);box-shadow:inset 2px 0 0 var(--block)}
 .post code,.tksum code{background:var(--soft);border-radius:3px;padding:0 3px}
 .bul{margin:4px 0 0;padding-left:16px;color:var(--muted)}
 .bul li{margin:1px 0}
@@ -164,6 +168,9 @@ function md(text) {
 }
 
 // Posts from before the one-line format: show only their first line.
+// The signal mark is added when shown, so it does not count towards the 100 characters.
+const mark = p => ({ok: "✅ ", warn: "⚠️ ", block: "❌ "})[p.signal] || "";
+
 const headline = p => {
   const first = (p.text || "").split("\n").find(l => l.trim() && !l.trim().startsWith("```")) || "";
   let h = first.replace(/^\s*[-*•#]+\s*/, "").replace(/\*\*/g, "").trim();
@@ -184,7 +191,8 @@ function postHtml(p) {
     copyStore.push(c.text);
     return `<button class="link cp" data-i="${copyStore.length - 1}" title="${esc(c.text)}">kopieer ${esc(c.label)}</button>`;
   }).join("")}</div>` : "";
-  return `${stateLine(p)}<div class="post"><div class="head">${inline(headline(p))}</div>${bullets}${copies}</div>`;
+  const sig = p.signal && p.signal !== "ok" ? ` sig-${esc(p.signal)}` : "";
+  return `${stateLine(p)}<div class="post${sig}"><div class="head">${mark(p)}${inline(headline(p))}</div>${bullets}${copies}</div>`;
 }
 
 // An earlier post opened from the history; posts from before the one-line format show their full text.
@@ -201,7 +209,7 @@ function historyHtml(earlier, key) {
     ? `<li><button class="link tg" data-key="${key}">${all ? "minder" : `+${list.length - HISTORY_SHOWN} eerder`}</button></li>` : "";
   return `<ul class="history">${shown.map(p => {
     const k = `${key}|${p.ts}`, open = opened.has(k);
-    const line = `<li class="tg" data-key="${esc(k)}"><span class="arrow">${open ? "▾" : "▸"}</span><span>${inline(headline(p))} · ${ago(p.ts)}</span></li>`;
+    const line = `<li class="tg" data-key="${esc(k)}"><span class="arrow">${open ? "▾" : "▸"}</span><span>${mark(p)}${inline(headline(p))} · ${ago(p.ts)}</span></li>`;
     return open ? line + `<li class="full">${fullPostHtml(p)}</li>` : line;
   }).join("")}${more}</ul>`;
 }

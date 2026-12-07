@@ -15,8 +15,10 @@ Elke post moet te begrijpen zijn voor iemand die een dag weg was en de chat niet
 1. **Kopregel = één gewone zin:** waar staan we, en moet Arne iets doen.
    Bv. `Build klopt met het ticket; start de review met de prompt.`
 2. **Vaste bullets, in deze volgorde, alleen wat van toepassing is:**
+   - `Afwijking:` wat anders is dan verwacht (plan, ticket), altijd als eerste — zie `../SKILL.md`
    - `Gedaan:` wat er veranderd is, in gedrag, niet in bestandsnamen
    - `Bevinding:` wat je ontdekt hebt en waarom het ertoe doet
+   - `Verwacht:` (alleen in een plan) bestanden, aantal of output, kosten, duur in minuten
    - `Vraag 1:`, `Vraag 2:`, …: elk de keuze in gewone woorden + je voorstel + waarom,
      volledig leesbaar zonder chat, zodat Arne kan antwoorden met "1 ja, 2 nee". De
      eerste bullet na zijn antwoord zegt in woorden wat hij koos
@@ -72,10 +74,22 @@ over wat het ticket doet, via stdin) en post alleen wat jij er nu over te zeggen
 Lege eerdere kolommen zijn geen probleem. Ontbreekt het overzicht bij een ticket, of
 verandert de scope tijdens de build, werk het bij met `panel ticket <id> --summary -`.
 
+## Grillen
+
+Maak je zelf een ticket, of wijzig je er een grondig: gril Arne eerst, zoals in
+`planner.md` onder "Grillen" staat (`/mattpocock-skills:grilling`, max 5 vragen per
+ronde, resultaat in "Gedeeld begrip"). Start geen implementatie-sessie op een ticket
+waarvan "Open" niet leeg is, tenzij Arne "start toch" zegt.
+
+**Stopregel:** gaat het na 3 rondes over hetzelfde punt nog steeds zonder besluit, breng
+dan geen nieuwe inhoud meer in. Zeg: wat we weten, wat de echte vraag is, 2 opties en
+je advies.
+
 ## Plan checken — kolom `plan`
 
-Ligt het plan in lijn met het ticket? Scope creep, gaten, gedeelde bestanden die andere
-sessies ook raken. Post je oordeel met `--by orchestrator`. Akkoord: een kopregel als
+Ligt het plan in lijn met het ticket en met "Gedeeld begrip"? Scope creep, gaten,
+gedeelde bestanden die andere sessies ook raken. Heeft het plan een `Verwacht:`? Zonder
+kan niemand later afwijkingen zien: vraag de sessie erom. Post je oordeel met `--by orchestrator`. Akkoord: een kopregel als
 `Plan klopt met het ticket; de sessie mag bouwen.` (`--state done`, of `you` als Arne
 het nog moet doorgeven). Niet akkoord: de kopregel zegt dat en wat Arne moet doen, elk
 probleem is een `Bevinding:` (`--state you`). Moet Arne een antwoord aan de sessie
@@ -83,10 +97,14 @@ plakken, zet het in een ```antwoord-blok.
 
 ## Build checken — kolom `impl-ok`
 
-Bekijk de diff t.o.v. de feature-branch en het rapport van de build. Post je oordeel
-als kopregel, wat je checkte en vond als `Bevinding:`-bullets, en bij akkoord de review
+Bekijk de diff t.o.v. de feature-branch en het rapport van de build, en vergelijk met
+`Verwacht:` uit het plan. Check ook de testdelta (`git diff --numstat <vast punt> --
+tests/`): groeit de suite meer dan het ticket vraagt, dan is dat een afwijking. Post je
+oordeel als kopregel met `--signal` (ok, of warn/block met elke `Afwijking:` als eerste
+bullet), wat je checkte en vond als `Bevinding:`-bullets, en bij akkoord de review
 prompt in een ```review prompt-blok, `--state you`. Schrijf die prompt zoals altijd: een sessie die `/mattpocock-skills:code-review` draait, het ticket als spec, het
-vaste punt (de commit vóór het ticket), alles wat tijdens de build is afgesproken, en
+vaste punt (de commit vóór het ticket), alles wat tijdens de build is afgesproken,
+"review op de drie assen uit de panel-skill (code, tests, implementatie)" en
 "gebruik de panel-skill".
 
 ## Review checken — kolom `review-ok`

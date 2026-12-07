@@ -27,7 +27,7 @@ Twijfel je, vraag het Arne in één regel.
 
 ```
 panel ticket <id> --title "…" --feature <feature-branch> --file <pad naar ticket.md> --summary "- …"
-panel post <kolom> [<id>] --state busy|you|done --by <rol> <<'EOF'
+panel post <kolom> [<id>] --state busy|you|done --by <rol> [--signal ok|warn|block] <<'EOF'
 <kopregel>
 - <bullet>
 EOF
@@ -83,7 +83,8 @@ en `panel` weigert alles wat er niet in past:
 - **Kopregel** (verplicht, één regel, max 100 tekens): één gewone zin — waar staan we,
   en moet Arne iets doen.
 - **Bullets** (optioneel, max 5, elk `- ` en max 100 tekens), elk met een vast label, in
-  deze volgorde: `Gedaan:`, `Bevinding:`, `Vraag 1:`/`Vraag 2:`…, `Volgende:`, `Details:`.
+  deze volgorde: `Afwijking:`, `Gedaan:`, `Bevinding:`, `Verwacht:`, `Vraag 1:`/`Vraag 2:`…,
+  `Volgende:`, `Details:`.
   Eén idee per bullet. Wat elk label betekent, staat in je rolbestand. Past het niet in
   5 bullets: vragen gaan voor, `Details:` valt als eerste weg, de rest naar de chat.
 - **Kopieerblokken** (optioneel): een ```-blok met een label erachter (```review prompt).
@@ -91,7 +92,25 @@ en `panel` weigert alles wat er niet in past:
   Gebruik ze voor alles wat Arne moet plakken (prompts, commands), één blok per keer
   plakken.
 
-Losse alinea's of tekst tussen de bullets kunnen niet. `code` in een regel mag.
+Losse alinea's of tekst tussen de bullets kunnen niet. `code` in een regel mag. Een
+geweigerde post krijgt alle fouten tegelijk terug: los ze allemaal in één keer op.
+
+## Signaal, verwachting en afwijking
+
+- **`--signal ok|warn|block`** zet ✅ / ⚠️ / ❌ voor je kopregel; in het panel wordt warn
+  geel en block rood. Zonder `--signal` staat er geen teken.
+  - `ok`: klaar, en alles zoals verwacht.
+  - `warn`: het werkt, maar iets wijkt af van het plan of het ticket; Arne moet het weten.
+  - `block`: je kunt niet verder, of het resultaat is fout.
+- **`Verwacht:`** (kolom `plan`): wat het plan oplevert, meetbaar — bestanden, aantal of
+  output, kosten, duur in minuten. `Verwacht: 3 bestanden, 31 testvragen, €0, 20 min`.
+- **`Afwijking:`** (kolommen `impl` en `review`): wat anders is dan `Verwacht:` uit het
+  plan of dan het ticket, met beide kanten: `Afwijking: 167 vragen i.p.v. 31`,
+  `Afwijking: bestand buiten de scope aangepast (app/zoeken.py)`, `Afwijking: 45 min i.p.v. 10`.
+  Verplicht bij `warn` en `block`; `panel` weigert de post anders.
+- **Afwijkingen eerst.** `Afwijking:` is altijd de eerste bullet en staat nooit verstopt
+  in `Bevinding:` of `Details:`. Vergelijk elk rapport met `Verwacht:` uit het plan
+  (`panel show`); klopt alles, post dan met `--signal ok`.
 
     panel post review --state you --by review <<'EOF'
     Review klaar: 3 problemen gevonden; kies welke ik fix.

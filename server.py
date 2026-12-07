@@ -21,6 +21,7 @@ PORT = int(os.environ.get("PANEL_PORT", "7777"))
 
 COLUMNS = ("plan", "impl", "impl-ok", "review", "review-ok", "commit")
 STATES = ("busy", "you", "done")
+SIGNALS = ("ok", "warn", "block")
 TICKET_FIELDS = ("title", "feature", "ticket_file", "summary")
 ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,80}$")
 MAX_LINE, MAX_BULLETS, MAX_COPY, MAX_LABEL = 100, 5, 6, 40
@@ -40,36 +41,57 @@ def save(state):
     tmp.replace(STATE_FILE)
 
 
-def one_line(value, what):
+def check_line(value, what, errors):
+    """One line of at most MAX_LINE characters; problems are appended to `errors`."""
     value = str(value or "").strip()
     if "\n" in value:
-        raise ValueError(f"{what} moet één regel zijn")
-    if len(value) > MAX_LINE:
-        raise ValueError(f"{what} is {len(value)} tekens, max {MAX_LINE}")
+        errors.append(f"{what}: moet één regel zijn")
+    elif len(value) > MAX_LINE:
+        errors.append(f"{what}: {len(value)} tekens, {len(value) - MAX_LINE} te veel (max {MAX_LINE})")
     return value
 
 
 def make_post(body, now):
-    """A post is an update: one headline, at most five short bullets, optional blocks to copy."""
+    """A post is an update: one headline, at most five short bullets, optional blocks to copy.
+
+    Every rule is checked and all violations are reported together, so a session can fix
+    its post in one go.
+    """
+    errors = []
     st = body.get("state")
     if st not in STATES:
-        raise ValueError(f"state moet een van {list(STATES)} zijn")
-    text = one_line(body.get("text"), "de kopregel")
+        errors.append(f"state: moet een van {list(STATES)} zijn")
+    signal = body.get("signal")
+    if signal is not None and signal not in SIGNALS:
+        errors.append(f"signal: moet een van {list(SIGNALS)} zijn")
+    text = check_line(body.get("text"), "kopregel", errors)
     if not text:
-        raise ValueError("lege kopregel")
-    bullets = [one_line(b, "een bullet") for b in body.get("bullets") or []]
+        errors.append("kopregel: ontbreekt")
+    bullets = [check_line(b, f"bullet {i}", errors) for i, b in enumerate(body.get("bullets") or [], 1)]
     if len(bullets) > MAX_BULLETS:
-        raise ValueError(f"{len(bullets)} bullets, max {MAX_BULLETS}")
+        errors.append(f"bullets: {len(bullets)}, {len(bullets) - MAX_BULLETS} te veel (max {MAX_BULLETS})")
+    if signal in ("warn", "block") and not any(b.startswith("Afwijking:") for b in bullets):
+        errors.append(f"signal {signal}: vraagt een bullet 'Afwijking: …' (wat anders is dan verwacht)")
+    for loose in body.get("loose") or []:
+        errors.append(f"regel {loose.get('nr')}: geen kopregel, '- '-bullet of ```-blok: {str(loose.get('text'))[:50]!r}")
+    if body.get("unclosed"):
+        errors.append(f"blok '{body['unclosed']}': niet afgesloten met ```")
     copy = []
     for c in body.get("copy") or []:
-        label = one_line(c.get("label") or "kopieer", "een blok-label")[:MAX_LABEL]
+        label = check_line(c.get("label") or "kopieer", "blok-label", errors)[:MAX_LABEL]
         block = str(c.get("text") or "").strip("\n")
         if not block.strip():
-            raise ValueError(f"leeg blok '{label}'")
+            errors.append(f"blok '{label}': leeg")
         copy.append({"label": label, "text": block})
     if len(copy) > MAX_COPY:
-        raise ValueError(f"{len(copy)} blokken, max {MAX_COPY}")
+        errors.append(f"blokken: {len(copy)}, {len(copy) - MAX_COPY} te veel (max {MAX_COPY})")
+    if errors:
+        raise ValueError(f"post geweigerd ({len(errors)} fout{'en' if len(errors) > 1 else ''})\n"
+                         + "\n".join(f"- {e}" for e in errors))
+
     post = {"ts": now, "state": st, "text": text}
+    if signal:
+        post["signal"] = signal
     if bullets:
         post["bullets"] = [b for b in bullets if b]
     if copy:

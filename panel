@@ -16,6 +16,8 @@ checkout, detected in the main checkout and in every worktree; outside a repo, p
 
 Een post is een update: één kopregel (max 100 tekens), max 5 bullets ("- …", elk max
 100 tekens) en optioneel ```label-blokken die in het panel een kopieerknop worden.
+--signal warn|block (⚠️/❌) vraagt een bullet "Afwijking: …". Een geweigerde post meldt
+alle fouten in één keer.
     panel merged 03
     panel show [03]                 # buiten de repo: panel show 03 --repo genai-taxie
 
@@ -77,9 +79,13 @@ def request(method, path, body=None):
 
 
 def parse_post(raw):
-    """Headline, "- " bullets and ```label blocks; anything else is refused."""
-    text, bullets, copy, block = None, [], [], None
-    for line in raw.strip("\n").splitlines():
+    """Split into headline, "- " bullets and ```label blocks.
+
+    Lines that fit none of these are passed on as `loose`, so the server can report
+    every problem with the post at once.
+    """
+    text, bullets, copy, loose, block = None, [], [], [], None
+    for nr, line in enumerate(raw.strip("\n").splitlines(), 1):
         if block is not None:
             if line.strip().startswith("```"):
                 copy.append({"label": block["label"], "text": "\n".join(block["lines"])})
@@ -95,11 +101,12 @@ def parse_post(raw):
         elif line.lstrip().startswith(("- ", "* ")):
             bullets.append(line.lstrip()[2:].strip())
         else:
-            sys.exit("panel: een post is één kopregel, daaronder '- ' bullets en ```-blokken; "
-                     f"deze regel past daar niet in: {line.strip()[:60]!r}")
-    if block is not None:
-        sys.exit(f"panel: ```-blok '{block['label']}' is niet afgesloten")
-    return {"text": text or "", "bullets": bullets, "copy": copy}
+            loose.append({"nr": nr, "text": line.strip()})
+    return {"text": text or "", "bullets": bullets, "copy": copy, "loose": loose,
+            "unclosed": block["label"] if block else None}
+
+
+SIGNAL_MARK = {"ok": "✅ ", "warn": "⚠️ ", "block": "❌ "}
 
 
 def show(state, repo, tid):
@@ -117,7 +124,7 @@ def show(state, repo, tid):
             for nr, p in enumerate(t["cols"].get(col, []), 1):
                 by = f" {p['by']}" if p.get("by") else ""
                 print(f"\n── {col} #{nr} · {p['state']}{by}")
-                print(p["text"])
+                print(SIGNAL_MARK.get(p.get("signal"), "") + p["text"])
                 for b in p.get("bullets", []):
                     print(f"- {b}")
                 for c in p.get("copy", []):
@@ -152,6 +159,8 @@ def main():
     s.add_argument("id", nargs="?")
     s.add_argument("--state", required=True, choices=STATES)
     s.add_argument("--by", help="wie post er (bv. orchestrator, impl, review)")
+    s.add_argument("--signal", choices=["ok", "warn", "block"],
+                   help="✅ ok, ⚠️ warn of ❌ block; warn/block vragen een bullet 'Afwijking: …'")
     s.add_argument("-m", "--message", help="de tekst; zonder -m wordt stdin gelezen")
 
     u = sub.add_parser("unpost", help="post(s) uit een kolom verwijderen (default: de laatste)")
@@ -195,10 +204,11 @@ def main():
         if args.message is None and sys.stdin.isatty():
             sys.exit("panel: geef de tekst met -m of via stdin")
         raw = args.message if args.message is not None else sys.stdin.read()
-        body = {"col": args.col, "state": args.state, "by": args.by, **parse_post(raw)}
+        body = {"col": args.col, "state": args.state, "signal": args.signal, "by": args.by, **parse_post(raw)}
 
     request("POST", f"/api/tickets/{repo}/{tid}/{args.cmd}", body)
-    print(f"panel: {repo}/{tid} → {args.cmd}" + (f" {args.col} ({args.state})" if args.cmd == "post" else ""))
+    print(f"panel: {repo}/{tid} → {args.cmd}"
+          + (f" {args.col} ({args.state}{', ' + args.signal if args.signal else ''})" if args.cmd == "post" else ""))
 
 
 if __name__ == "__main__":

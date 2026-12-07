@@ -11,8 +11,10 @@ Elke post moet te begrijpen zijn voor iemand die een dag weg was en de chat niet
 1. **Kopregel = één gewone zin:** waar staan we, en moet Arne iets doen.
    Bv. `Build klaar en getest; wacht op jouw ja om te committen.`
 2. **Vaste bullets, in deze volgorde, alleen wat van toepassing is:**
+   - `Afwijking:` wat anders is dan verwacht (plan, ticket), altijd als eerste — zie `../SKILL.md`
    - `Gedaan:` wat er veranderd is, in gedrag, niet in bestandsnamen
    - `Bevinding:` wat je ontdekt hebt en waarom het ertoe doet
+   - `Verwacht:` (alleen in een plan) bestanden, aantal of output, kosten, duur in minuten
    - `Vraag 1:`, `Vraag 2:`, …: elk de keuze in gewone woorden + je voorstel + waarom,
      volledig leesbaar zonder chat, zodat Arne kan antwoorden met "1 ja, 2 nee". De
      eerste bullet na zijn antwoord zegt in woorden wat hij koos
@@ -62,6 +64,8 @@ NA:   - Bevinding: terraform plan op nonprod voegt niets toe, verwijdert niets, 
 - Begin je te lezen: `panel post plan --state busy --by impl -m "Leest het ticket en de code."`.
 - Leg je Arne vragen of het plan voor: de vorm hierboven, `--state you`. Wijk je bewust
   af van het ticket, dan is dat een vraag.
+- Elk plan heeft een `Verwacht:`-bullet: welke bestanden, hoeveel output, kosten, duur in
+  minuten. Daar vergelijk jij, de review en de orchestrator later mee.
 
 Voorbeeld:
 
@@ -69,6 +73,7 @@ Voorbeeld:
 panel post plan --state you --by impl <<'EOF'
 Plan klaar; wacht op jouw antwoord op 2 vragen voor ik begin te bouwen.
 - Bevinding: de job controleert niet of de data compleet is en rekent soms op halve data
+- Verwacht: 2 bestanden in job/, 3 nieuwe tests, geen betaalde run, ~30 min
 - Vraag 1: de job stoppen bij onvolledige data, niet alleen melden? → voorstel: ja, anders foute data
 - Vraag 2: een index tot 14 dagen oud nog gebruiken? → voorstel: ja, hij wordt elke week herbouwd
 - Volgende: test-first de controle in de job bouwen, eerst lokaal
@@ -83,9 +88,20 @@ EOF
   `Gedaan:`, `Bevinding:` en `Volgende:`.
 - Stop je voor een vraag (een echte run, een gedeeld bestand, iets buiten het plan):
   de opties met wat ze kosten worden genummerde vragen, `--state you`.
-- Rapporteer je en stage je: de kopregel zegt dat de build klaar en gestaged is en wat
-  Arne moet doen; `Gedaan:` is wat het nu doet, in gewone woorden; wat nog niet af is
-  of afwijkt van ticket of plan is een `Bevinding:`; het testaantal staat in `Details:`;
+- Rapporteer je en stage je: vergelijk eerst met `Verwacht:` uit je plan. Klopt alles:
+  `--signal ok`. Wijkt iets af (aantallen, bestanden buiten de scope, duur, kosten):
+  `--signal warn` (of `block` als het fout is) en elke afwijking als `Afwijking:`, als
+  eerste bullet. Daarna: de kopregel zegt dat de build klaar en gestaged is en wat Arne
+  moet doen; `Gedaan:` is wat het nu doet, in gewone woorden; wat nog niet af is is een
+  `Bevinding:`; testaantal en testdelta (+N / −M tests) staan in `Details:`;
   `--state you`. Het verslag per bestand geef je in de chat.
+
+## Tests: alleen wat gedrag bewaakt
+
+De testsuite groeit harder dan de code. Elke test moet zijn plaats verdienen:
+- Schrijf alleen tests voor gedrag uit de acceptatiecriteria van het ticket.
+- Breid een bestaande test uit voor je een nieuw testbestand of een nieuwe test maakt.
+- Geen tests op private helpers of implementatiedetails, geen tests die mocks testen.
+- Meld de testdelta (+N / −M tests) in je eindrapport.
 
 Commit niet; Arne commit, zoals de werkafspraken zeggen.
