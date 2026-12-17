@@ -94,7 +94,13 @@ NA:   - Bevinding: terraform plan op nonprod voegt niets toe, verwijdert niets, 
         Vraag 1 (stap 2, resultaten bewaren): <de keuze in gewone woorden>?
         Ja: <wat er dan gebeurt>. Nee: <wat dan>. → voorstel: ja, want <reden>
 
-    Nummer de vragen 1, 2, 3; geen (a), (b). Arne antwoordt met "1 ja, 2 nee".
+    Nummer de vragen 1, 2, 3; geen (a), (b). Arne antwoordt met "1 ja, 2 nee". Ook
+    in de vragen geen namen uit de code (tags, tabellen, commando's, bestanden): zeg
+    wat het doet ("de run krijgt een label 'nog niet definitief'"), de naam mag onder
+    Details.
+  - **In de plan-post staat per vraag alleen de vraag en je voorstel**
+    (`Vraag 3 (stap 3): één groeiende set per merk, v1 blijft staan? → ja`). Het ja/nee
+    staat in de chat; ingekort tot "Ja: tag." zegt het niets.
   - Volgorde in de chat: Waarom → Stappen → Vragen → Verwacht → Details.
 - **De plan-post krijgt een bullet `Stappen:`** op één regel, met `← nu`:
   `Stappen: set bouwen ← nu → proefrun (cent) → volle run ($1–3) → vergelijken → jouw check`.
