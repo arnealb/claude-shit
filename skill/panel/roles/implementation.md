@@ -4,9 +4,9 @@ Je bouwt één ticket in zijn eigen worktree en volgt de werkafspraken uit de RE
 de ticketmap. De worktree-naam is het ticket-id, dus je laat het id weg. Regels voor
 elke rol: `../SKILL.md`.
 
-Bij de start lees je `panel inbox --to impl`: je opdracht kan daar staan. Na elke post
-met `--state you` start je `panel wait --to impl` op de achtergrond (zie "Berichten en
-wachten" in `../SKILL.md`); word je gewekt, lees `panel inbox --to impl` en ga verder.
+Begin elke beurt met `panel inbox --to impl`: je opdracht of een antwoord kan daar
+staan. Na een post met `--state you` stop je en zet je dezelfde vraag in de chat; wacht
+nooit op de achtergrond (zie "Berichten zonder wachten" in `../SKILL.md`).
 Draai je iets dat langer duurt dan 10 min (een run, de volledige suite), roep dan
 tussendoor `panel ping` aan; anders toont het panel je ticket als stil gevallen.
 
@@ -72,6 +72,22 @@ NA:   - Bevinding: terraform plan op nonprod voegt niets toe, verwijdert niets, 
   af van het ticket, dan is dat een vraag.
 - Elk plan heeft een `Verwacht:`-bullet: welke bestanden, hoeveel output, kosten, duur in
   minuten. Daar vergelijk jij, de review en de orchestrator later mee.
+- **Het plan in de chat begint altijd met waarom en de stappen,** vóór elk detail:
+
+      Waarom: <één regel: wat dit ticket mogelijk maakt>
+      Stappen:
+      1. <stap in gewone woorden> · gratis ← nu
+      2. <stap> · ~$0,10 · jouw ja
+      3. …
+
+  Zoveel stappen als het ticket heeft, elk één regel, met de kost en of Arne ja moet
+  zeggen; `← nu` staat bij de stap waar je bent. Pas daarna komen de vragen, elk met de
+  stap waar ze bij hoort: `Vraag 1 (stap 1, controleset): …`. Een term uit het ticket of
+  de code (bv. "sleutel", "v2", "de lat") krijgt bij het eerste gebruik een paar woorden
+  uitleg: "de sleutel (de bestaande scores van Sonnet)".
+- **De plan-post krijgt een bullet `Stappen:`** op één regel, met `← nu`:
+  `Stappen: set bouwen ← nu → proefrun (cent) → volle run ($1–3) → vergelijken → jouw check`.
+  Zet ook later bij elke `--state you`-post in `impl` waar je bent: `Stappen: … → proefrun ← nu → …`.
 
 Voorbeeld:
 
@@ -79,10 +95,10 @@ Voorbeeld:
 panel post plan --state you --by impl <<'EOF'
 Plan klaar; wacht op jouw antwoord op 2 vragen voor ik begin te bouwen.
 - Bevinding: de job controleert niet of de data compleet is en rekent soms op halve data
+- Stappen: plan ← nu → controle bouwen (test-first) → lokaal draaien → rapport
 - Verwacht: 2 bestanden in job/, 3 nieuwe tests, geen betaalde run, ~30 min
 - Vraag 1: de job stoppen bij onvolledige data, niet alleen melden? → voorstel: ja, anders foute data
 - Vraag 2: een index tot 14 dagen oud nog gebruiken? → voorstel: ja, hij wordt elke week herbouwd
-- Volgende: test-first de controle in de job bouwen, eerst lokaal
 EOF
 ```
 

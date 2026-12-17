@@ -36,7 +36,6 @@ panel show [<id>]        # alles wat er voor een ticket gepost is, posts genumme
 panel unpost <kolom> [<id>] [--nr N | --all]   # default: de laatste post in die kolom
 panel send [<id>] --to impl|review|orch|planner --by <rol> <<'EOF' … EOF   # bericht aan een sessie
 panel inbox [<id>] --to <rol>        # ongelezen berichten tonen en als gelezen markeren
-panel wait [<id> | --feature <branch>] --to <rol> [--timeout 90m]   # wachten op een bericht
 panel feature <branch> --goal "<reeks en doel in één zin>"
 panel ticket <id> --after 02,03      # dit ticket wacht op 02 en 03
 panel ping [<id>]                    # lange run: zet de "stil sinds"-klok opnieuw
@@ -85,7 +84,8 @@ behalve als Arne iets anders vraagt — check met `panel show <id>` welk nummer 
 ## Een post is een update, geen verslag
 
 Arne moet in een paar seconden zien wat er gebeurt. Een post heeft precies deze vorm,
-en `panel` weigert alles wat er niet in past:
+en `panel` weigert alles wat er niet in past, behalve te lange regels: die komen erin
+met een waarschuwing. Post dan niet opnieuw; maak je volgende post korter.
 
 - **Kopregel** (verplicht, één regel, max 100 tekens): één gewone zin — waar staan we,
   en moet Arne iets doen.
@@ -147,22 +147,25 @@ De uitleg, het volledige plan, de redenering: die geef je in de chat. Het panel 
 samenvatting ervan. De kern (waar staan we, wat moet Arne doen, welke vragen) staat
 altijd in de post; alleen uitleg en details gaan naar de chat.
 
-## Berichten en wachten
+## Berichten zonder wachten
 
-Het panel is ook de berichtenbus tussen sessies, over alle configs heen. Een bericht
-hoort bij een ticket en gaat naar een rol: `impl`, `review`, `orch` of `planner`. Arne
-antwoordt op een post met `--state you` vanuit het panel zelf; dat wordt een bericht
-`van arne` aan de rol die postte.
+Het panel is ook de berichtenbus tussen sessies: Arne hoeft niets te kopiëren. Een
+bericht hoort bij een ticket en gaat naar een rol: `impl`, `review`, `orch` of `planner`.
+Arne antwoordt in de chat, of vanuit het panel op een post met `--state you`; dat wordt
+een bericht `van arne` aan de rol die postte.
 
-- **Na elke post met `--state you`** start je `panel wait --to <jouw rol>` op de
-  achtergrond: Bash met `run_in_background: true`, niet Monitor (die stopt na 10 min).
-  Je wordt gewekt zodra er een bericht is; lees het met `panel inbox --to <jouw rol>`
-  en ga verder.
-- **Exit-code van `wait`:** 0 = er is een bericht; 2 = timeout, start `wait` opnieuw;
-  1 = server weg, zeg dat in één regel tegen Arne en wacht op hem in de chat.
-- **Arne kan ook gewoon in de chat antwoorden;** dat telt evengoed.
-- **Bij de start van een sessie:** lees `panel inbox --to <jouw rol>`; je opdracht kan
-  daar staan.
+Arne ziet in orca welke sessies klaar zijn; het panel staat niet altijd open. Een sessie
+die op de achtergrond iets laat draaien, staat in orca niet als klaar en valt hem niet op.
+
+- **Wacht nooit op de achtergrond:** geen `panel wait`, geen Monitor, geen `sleep`-lus.
+  Na een post met `--state you` stop je, en eindig je je beurt met dezelfde vraag in de
+  chat: de kopregel en de genummerde vragen, kort.
+- **Begin elke beurt met `panel inbox --to <jouw rol>`,** ook de eerste. Arne zegt dan
+  alleen "verder" of "inbox", en jij leest wat er voor je klaarstaat. Is de inbox leeg,
+  ga verder met wat Arne in de chat zei.
+- **Stuur, laat niet plakken:** een prompt, antwoord of opdracht voor een andere sessie
+  gaat met `panel send`. Zeg Arne in één regel welke sessie iets heeft, bv.
+  `eval-11 heeft een antwoord in haar inbox; zeg daar "verder".`
 - Een bericht mag lang zijn (een prompt); het hoeft niet in de vorm van een post.
 
 ## Voor Arne

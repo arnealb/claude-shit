@@ -70,12 +70,19 @@ class PanelTest(unittest.TestCase):
         r = self.panel("post", "plan", "02", "--state", "you", stdin=raw)
         self.assertEqual(r.returncode, 1)
         err = r.stderr
-        self.assertIn("post geweigerd (5 fouten)", err)
-        self.assertIn("kopregel: 112 tekens, 12 te veel", err)
-        self.assertIn("bullet 7: 131 tekens, 31 te veel", err)
+        self.assertIn("post geweigerd (3 fouten)", err)
         self.assertIn("bullets: 7, 2 te veel", err)
         self.assertIn("regel 9: geen kopregel", err)
         self.assertIn("blok 'open': niet afgesloten", err)
+
+    def test_too_long_lines_are_stored_with_a_warning(self):
+        raw = "K" * 108 + "\n- Gedaan: " + "b" * 95 + "\n"
+        r = self.panel("post", "impl", "02", "--state", "you", stdin=raw)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("kopregel: 108 tekens, 8 te veel", r.stderr)
+        self.assertIn("bullet 1: 103 tekens, 3 te veel", r.stderr)
+        self.assertEqual(self.last_post("02", "impl")["text"], "K" * 108)
+        self.assertNotIn("_warnings", self.last_post("02", "impl"))
 
     def test_warn_and_block_need_an_afwijking(self):
         r = self.panel("post", "impl", "03", "--state", "you", "--signal", "warn", stdin="Build klaar.\n- Gedaan: x\n")

@@ -51,8 +51,8 @@ Een ticket gaat pas naar een implementatie-sessie als `Open` leeg is, of als Arn
 
 **Panel:** zolang het grillen loopt, staat het ticket in kolom `plan` met `--state you`.
 Elke ronde is één post: kopregel `Grillen: ronde N, K vragen open.`, de vragen als
-`Vraag 1:`… bullets. Daarna start je `panel wait <id> --to planner` op de achtergrond:
-Arne kan in het panel antwoorden (zie "Berichten en wachten" in `../SKILL.md`). Klaar: `--state done`, kopregel `Gedeeld begrip staat in het
+`Vraag 1:`… bullets. Daarna stop je en stel je dezelfde vragen in de chat; Arne kan ook
+in het panel antwoorden (zie "Berichten zonder wachten" in `../SKILL.md`). Klaar: `--state done`, kopregel `Gedeeld begrip staat in het
 ticket; klaar voor de bouw.`
 
 ```
@@ -69,6 +69,7 @@ Registreer elk ticket zodra het bestand bestaat, ook al loopt het grillen nog:
 
 ```
 panel ticket <id> --title "<korte titel>" --feature <feature-branch> --file <pad naar het ticketbestand> --summary - <<'EOF'
+- Waarom: <wat dit ticket mogelijk maakt, in één regel>
 - <wat het probleem is, in één regel>
 - <wat het ticket oplevert>
 - <belangrijkste afspraak of grens, bv. "niets in src/taxie/">
@@ -83,7 +84,8 @@ Leg per reeks één keer het doel vast; Arne ziet het bij elk item van die reeks
 
 `--feature` is de branch waar de ticket-branches in gemerged worden, bv.
 `feat/intent-classifier`. `--summary` staat onder de titel in het panel: 3–5 korte
-bullets, zodat Arne zonder het ticket te openen weet waar het over gaat. Opnieuw
+bullets, zodat Arne zonder het ticket te openen weet waar het over gaat. De eerste
+bullet is altijd `Waarom:`; die toont "Voor Arne" bij elk item van het ticket. Opnieuw
 `panel ticket <id> --summary …` overschrijft het overzicht. Registreer elk ticket van de
 ronde, ook als de worktree nog niet bestaat. Buiten het grillen post je niet in de
 kolommen; dat doen de sessies die het ticket bouwen en checken.

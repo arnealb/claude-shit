@@ -373,7 +373,9 @@ def main():
         raw = args.message if args.message is not None else sys.stdin.read()
         body = {"col": args.col, "state": args.state, "signal": args.signal, "by": args.by, **parse_post(raw)}
 
-    request("POST", f"/api/tickets/{repo}/{tid}/{args.cmd}", body)
+    res = request("POST", f"/api/tickets/{repo}/{tid}/{args.cmd}", body)
+    for w in res.get("warnings", []):
+        print(f"panel: let op, {w}; volgende post korter", file=sys.stderr)
     if args.cmd == "send":
         return print(f"panel: {repo}/{tid} → bericht aan {args.to}")
     print(f"panel: {repo}/{tid} → {args.cmd}"

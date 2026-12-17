@@ -4,10 +4,9 @@ Je draait na `/clear` (of in een verse sessie) in de worktree van het ticket, ge
 met de review prompt van de orchestrator. Je laat het id weg. Regels voor elke rol:
 `../SKILL.md`. Je post alles in kolom `review`.
 
-Bij de start lees je `panel inbox --to review`: de review prompt kan daar staan. Na elke
-post met `--state you` start je `panel wait --to review` op de achtergrond (zie
-"Berichten en wachten" in `../SKILL.md`); word je gewekt, lees `panel inbox --to review`
-en ga verder.
+Begin elke beurt met `panel inbox --to review`: je opdracht of een antwoord kan daar
+staan. Na een post met `--state you` stop je en zet je dezelfde vraag in de chat; wacht
+nooit op de achtergrond (zie "Berichten zonder wachten" in `../SKILL.md`).
 Draai je iets dat langer duurt dan 10 min (een run, de volledige suite), roep dan
 tussendoor `panel ping` aan; anders toont het panel je ticket als stil gevallen.
 

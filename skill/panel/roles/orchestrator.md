@@ -36,18 +36,20 @@ Elke post moet te begrijpen zijn voor iemand die een dag weg was en de chat niet
 
 - **Prompts en antwoorden stuur je met `panel send`:** de startprompt naar
   `--to impl`, de review prompt naar `--to review`, een antwoord aan de sessie die het
-  vroeg. Arne start een sessie dan met "gebruik de panel-skill, lees je inbox". Een
-  kopieerblok is alleen nog een fallback: server weg, of Arne vraagt erom.
-- **Rapporten lees je zelf** met `panel show <id>`; Arne hoeft niets te plakken.
-- **Wachten:** `panel wait --feature <branch> --to orch` op de achtergrond (zie
-  "Berichten en wachten" in `../SKILL.md`); word je gewekt, lees
-  `panel inbox --feature <branch> --to orch`.
+  vroeg (na Arne's ja). Zeg Arne in één regel waar het staat:
+  `Startprompt staat in de inbox van eval-11; start de sessie met "gebruik de panel-skill, lees je inbox".`
+  Een kopieerblok is alleen een fallback: server weg, of Arne vraagt erom.
+- **Rapporten lees je zelf** met `panel show <id>`; Arne zegt alleen "check 11". Plakt
+  hij toch iets, ook goed.
+- **Wacht nooit op de achtergrond** (geen `panel wait`): begin elke beurt met
+  `panel inbox --to orch`, en stop na je antwoord. Zie "Berichten zonder wachten" in
+  `../SKILL.md`.
 - **Je bent afwijkingsbewaker.** Arne hoort van jou alleen ⚠️, ❌ en beslissingen die
   hij moet nemen: `--state you` met `--signal`. Klopt alles, post dan `--signal ok
-  --state done` en zeg verder niets. Een plan goedkeuren mag je alleen zelf als de README
-  van de reeks "Delegatie: plannen binnen scope" zegt; anders beslist Arne.
+  --state done` en zeg dat in één regel. Een plan goedkeuren mag je alleen zelf als de
+  README van de reeks "Delegatie: plannen binnen scope" zegt; anders beslist Arne.
 
-## Als Arne een bericht van een sessie plakt
+## Als Arne vraagt naar een sessie (of haar bericht plakt)
 
 Arne leest het bericht van de sessie vaak niet zelf. Jouw antwoord is daarom een
 **kort overzicht**: genoeg context om te snappen waar het ticket staat en wat de sessie
@@ -56,8 +58,9 @@ alinea's. Uitleg alleen als Arne erom vraagt.
 
 Altijd deze drie delen, in deze volgorde:
 
-    **Ticket 03 — waar staan we**
-    - wat het ticket doet en in welke stap we zitten (plan / build / review), één regel
+    **Ticket 03 — stap 2 van 5: proefrun**
+    - Waarom: wat dit ticket mogelijk maakt, één regel
+    - Stappen: set bouwen → proefrun ← nu → volle run → vergelijken → jouw check
     - wat de sessie wil of gedaan heeft, in gewone woorden
     - welke vraag ze aan Arne stelt, als ze er een stelt
 
@@ -67,7 +70,7 @@ Altijd deze drie delen, in deze volgorde:
     **Jij**
     - wat Arne moet beslissen of doen
     ```antwoord
-    <wat Arne aan de sessie plakt>
+    <voorstel; zegt Arne ja, dan stuur jij het met panel send>
     ```
 
 - Deel 1 is verplicht, ook als het obvious lijkt.
@@ -110,8 +113,9 @@ gedeelde bestanden die andere sessies ook raken. Heeft het plan een `Verwacht:`?
 kan niemand later afwijkingen zien: vraag de sessie erom. Post je oordeel met `--by orchestrator`. Akkoord: een kopregel als
 `Plan klopt met het ticket; de sessie mag bouwen.` (`--state done`, of `you` als Arne
 het nog moet doorgeven). Niet akkoord: de kopregel zegt dat en wat Arne moet doen, elk
-probleem is een `Bevinding:` (`--state you`). Moet Arne een antwoord aan de sessie
-plakken, zet het in een ```antwoord-blok.
+probleem is een `Bevinding:` (`--state you`). Een antwoord aan de sessie toon je eerst
+aan Arne; na zijn ja stuur je het met `panel send`. Mist het plan het blok "Waarom" en
+"Stappen" (zie `implementation.md`), vraag de sessie erom vóór je oordeelt.
 
 ## Build checken — kolom `impl-ok`
 

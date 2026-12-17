@@ -58,13 +58,14 @@ def save(state):
     tmp.replace(STATE_FILE)
 
 
-def check_line(value, what, errors):
-    """One line of at most MAX_LINE characters; problems are appended to `errors`."""
+def check_line(value, what, errors, warnings):
+    """One line; more than MAX_LINE characters is a warning, not a refusal, so a session
+    does not spend a turn re-posting over a few characters."""
     value = str(value or "").strip()
     if "\n" in value:
         errors.append(f"{what}: moet één regel zijn")
     elif len(value) > MAX_LINE:
-        errors.append(f"{what}: {len(value)} tekens, {len(value) - MAX_LINE} te veel (max {MAX_LINE})")
+        warnings.append(f"{what}: {len(value)} tekens, {len(value) - MAX_LINE} te veel (max {MAX_LINE})")
     return value
 
 
@@ -72,19 +73,20 @@ def make_post(body, now):
     """A post is an update: one headline, at most five short bullets, optional blocks to copy.
 
     Every rule is checked and all violations are reported together, so a session can fix
-    its post in one go.
+    its post in one go. Lines that are too long are stored anyway; they come back as
+    warnings in `post["_warnings"]`, which the caller pops before storing.
     """
-    errors = []
+    errors, warnings = [], []
     st = body.get("state")
     if st not in STATES:
         errors.append(f"state: moet een van {list(STATES)} zijn")
     signal = body.get("signal")
     if signal is not None and signal not in SIGNALS:
         errors.append(f"signal: moet een van {list(SIGNALS)} zijn")
-    text = check_line(body.get("text"), "kopregel", errors)
+    text = check_line(body.get("text"), "kopregel", errors, warnings)
     if not text:
         errors.append("kopregel: ontbreekt")
-    bullets = [check_line(b, f"bullet {i}", errors) for i, b in enumerate(body.get("bullets") or [], 1)]
+    bullets = [check_line(b, f"bullet {i}", errors, warnings) for i, b in enumerate(body.get("bullets") or [], 1)]
     if len(bullets) > MAX_BULLETS:
         errors.append(f"bullets: {len(bullets)}, {len(bullets) - MAX_BULLETS} te veel (max {MAX_BULLETS})")
     if signal in ("warn", "block") and not any(b.startswith("Afwijking:") for b in bullets):
@@ -95,7 +97,7 @@ def make_post(body, now):
         errors.append(f"blok '{body['unclosed']}': niet afgesloten met ```")
     copy = []
     for c in body.get("copy") or []:
-        label = check_line(c.get("label") or "kopieer", "blok-label", errors)[:MAX_LABEL]
+        label = check_line(c.get("label") or "kopieer", "blok-label", errors, [])[:MAX_LABEL]
         block = str(c.get("text") or "").strip("\n")
         if not block.strip():
             errors.append(f"blok '{label}': leeg")
@@ -115,6 +117,8 @@ def make_post(body, now):
         post["copy"] = copy
     if body.get("by"):
         post["by"] = str(body["by"])
+    if warnings:
+        post["_warnings"] = warnings
     return post
 
 
@@ -240,6 +244,7 @@ def unpost(tickets, key, body):
 
 
 def apply(state, repo, tid, action, body):
+    """Change the state; returns warnings for the caller (only posts have them)."""
     tickets, key = state["tickets"], f"{repo}/{tid}"
     if action == "remove":
         if tickets.pop(key, None) is None:
@@ -270,8 +275,12 @@ def apply(state, repo, tid, action, body):
         col = body.get("col")
         if col not in COLUMNS:
             raise ValueError(f"kolom moet een van {list(COLUMNS)} zijn")
-        t["cols"].setdefault(col, []).append(make_post(body, now))
+        post = make_post(body, now)
+        warnings = post.pop("_warnings", [])
+        t["cols"].setdefault(col, []).append(post)
         t["merged"] = False
+        t["updated"] = now
+        return warnings
     elif action == "merged":
         t["merged"] = True
     else:
@@ -319,18 +328,19 @@ class Handler(BaseHTTPRequestHandler):
         try:
             length = int(self.headers.get("Content-Length") or 0)
             body = json.loads(self.rfile.read(length) or b"{}")
+            warnings = []
             with lock:
                 state = load()
                 if action == "send":
                     send(state, repo, tid, body, time.time())
                 else:
-                    apply(state, repo, tid, action, body)
+                    warnings = apply(state, repo, tid, action, body) or []
                 save(state)
         except KeyError:
             return self.send(404, {"error": f"ticket {repo}/{tid} bestaat niet"})
         except (ValueError, json.JSONDecodeError) as e:
             return self.send(400, {"error": str(e)})
-        self.send(200, {"ok": True})
+        self.send(200, {"ok": True, "warnings": warnings})
 
     def set_feature(self):
         """The goal of a feature branch ("reeks"), shown with every item of that branch."""
