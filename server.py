@@ -87,10 +87,12 @@ def make_post(body, now):
     if not text:
         errors.append("kopregel: ontbreekt")
     bullets = [check_line(b, f"bullet {i}", errors, warnings) for i, b in enumerate(body.get("bullets") or [], 1)]
+    # Form rules only warn: a refused post costs the session a turn and makes it drop
+    # content (a question) to fit. Refused is only what cannot be stored as a post.
     if len(bullets) > MAX_BULLETS:
-        errors.append(f"bullets: {len(bullets)}, {len(bullets) - MAX_BULLETS} te veel (max {MAX_BULLETS})")
+        warnings.append(f"bullets: {len(bullets)}, {len(bullets) - MAX_BULLETS} te veel (max {MAX_BULLETS})")
     if signal in ("warn", "block") and not any(b.startswith("Afwijking:") for b in bullets):
-        errors.append(f"signal {signal}: vraagt een bullet 'Afwijking: …' (wat anders is dan verwacht)")
+        warnings.append(f"signal {signal} zonder 'Afwijking:'-bullet; alleen nodig bij een echte afwijking")
     for loose in body.get("loose") or []:
         errors.append(f"regel {loose.get('nr')}: geen kopregel, '- '-bullet of ```-blok: {str(loose.get('text'))[:50]!r}")
     if body.get("unclosed"):

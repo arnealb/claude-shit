@@ -83,9 +83,11 @@ behalve als Arne iets anders vraagt — check met `panel show <id>` welk nummer 
 
 ## Een post is een update, geen verslag
 
-Arne moet in een paar seconden zien wat er gebeurt. Een post heeft precies deze vorm,
-en `panel` weigert alles wat er niet in past, behalve te lange regels: die komen erin
-met een waarschuwing. Post dan niet opnieuw; maak je volgende post korter.
+Arne moet in een paar seconden zien wat er gebeurt. Een post heeft deze vorm. Past hij
+er niet in (te lang, te veel bullets), dan komt hij er toch in, met een waarschuwing:
+post dan niet opnieuw, en maak je volgende post korter. Laat nooit een vraag weg om
+binnen de limiet te blijven. `panel` weigert alleen een post zonder kopregel, met losse
+tekst tussen de bullets, of met een kopieerblok dat niet afgesloten is.
 
 - **Kopregel** (verplicht, één regel, max 100 tekens): één gewone zin — waar staan we,
   en moet Arne iets doen.
@@ -93,7 +95,8 @@ met een waarschuwing. Post dan niet opnieuw; maak je volgende post korter.
   deze volgorde: `Afwijking:`, `Gedaan:`, `Bevinding:`, `Verwacht:`, `Vraag 1:`/`Vraag 2:`…,
   `Volgende:`, `Details:`.
   Eén idee per bullet. Wat elk label betekent, staat in je rolbestand. Past het niet in
-  5 bullets: vragen gaan voor, `Details:` valt als eerste weg, de rest naar de chat.
+  5 bullets: vragen gaan voor, `Details:` valt als eerste weg, de rest naar de chat;
+  zijn er dan nog altijd meer vragen, zet ze er allemaal in.
 - **Kopieerblokken** (optioneel): een ```-blok met een label erachter (```review prompt).
   In het panel wordt dat alleen een knop "kopieer <label>"; de inhoud staat er niet.
   Gebruik ze voor alles wat Arne moet plakken (prompts, commands), één blok per keer
@@ -114,7 +117,7 @@ geweigerde post krijgt alle fouten tegelijk terug: los ze allemaal in één keer
 - **`Afwijking:`** (kolommen `impl` en `review`): wat anders is dan `Verwacht:` uit het
   plan of dan het ticket, met beide kanten: `Afwijking: 167 vragen i.p.v. 31`,
   `Afwijking: bestand buiten de scope aangepast (app/zoeken.py)`, `Afwijking: 45 min i.p.v. 10`.
-  Verplicht bij `warn` en `block`; `panel` weigert de post anders.
+  Alleen bij een echte afwijking; verzin er nooit een om bij `warn` te passen.
 - **Afwijkingen eerst.** `Afwijking:` is altijd de eerste bullet en staat nooit verstopt
   in `Bevinding:` of `Details:`. Vergelijk elk rapport met `Verwacht:` uit het plan
   (`panel show`); klopt alles, post dan met `--signal ok`.

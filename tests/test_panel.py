@@ -70,8 +70,7 @@ class PanelTest(unittest.TestCase):
         r = self.panel("post", "plan", "02", "--state", "you", stdin=raw)
         self.assertEqual(r.returncode, 1)
         err = r.stderr
-        self.assertIn("post geweigerd (3 fouten)", err)
-        self.assertIn("bullets: 7, 2 te veel", err)
+        self.assertIn("post geweigerd (2 fouten)", err)
         self.assertIn("regel 9: geen kopregel", err)
         self.assertIn("blok 'open': niet afgesloten", err)
 
@@ -84,10 +83,13 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(self.last_post("02", "impl")["text"], "K" * 108)
         self.assertNotIn("_warnings", self.last_post("02", "impl"))
 
-    def test_warn_and_block_need_an_afwijking(self):
-        r = self.panel("post", "impl", "03", "--state", "you", "--signal", "warn", stdin="Build klaar.\n- Gedaan: x\n")
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("vraagt een bullet 'Afwijking: …'", r.stderr)
+    def test_form_rules_warn_but_store_the_post(self):
+        raw = "Review klaar.\n" + "".join(f"- Vraag {i}: x?\n" for i in range(1, 8))
+        r = self.panel("post", "review", "03", "--state", "you", "--signal", "warn", stdin=raw)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("bullets: 7, 2 te veel", r.stderr)
+        self.assertIn("signal warn zonder 'Afwijking:'", r.stderr)
+        self.assertEqual(len(self.last_post("03", "review")["bullets"]), 7)
 
         r = self.panel("post", "impl", "03", "--state", "you", "--signal", "block",
                        stdin="Build klaar, maar te groot.\n- Afwijking: 167 vragen i.p.v. 31\n")

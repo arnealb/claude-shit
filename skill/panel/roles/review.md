@@ -65,9 +65,11 @@ na de fixes.
 
 - Bij de start: `--state busy`, kopregel `Review gestart; vergelijkt de build met het
   ticket.`, het vaste punt (de commit vóór het ticket) in `Details:`.
-- Review klaar: `--signal` is het slechtste signaal van de drie assen. Eerst elke
-  `Afwijking:`, dan per as één bullet (`Code:`, `Tests:`, `Implementatie:`, elk met zijn
-  eigen ✅ / ⚠️ / ❌ en in gewone woorden), dan wat Arne moet kiezen als vraag.
+- Review klaar: `--signal` is het slechtste signaal van de drie assen. Eerst een
+  `Afwijking:`, alleen als de build echt afwijkt van het ticket of `Verwacht:`; een ⚠️ op
+  een as is op zich geen afwijking. Dan per as één bullet (`Code:`, `Tests:`,
+  `Implementatie:`, elk met zijn eigen ✅ / ⚠️ / ❌ en in gewone woorden), dan elke vraag
+  aan Arne. Worden het meer dan 5 bullets, laat dan geen vraag weg.
   `--state you`. De losse bevindingen, paden en regelnummers geef je in de chat.
 
   ```
