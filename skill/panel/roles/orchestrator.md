@@ -103,8 +103,8 @@ over wat het ticket doet, via stdin) en post alleen wat jij er nu over te zeggen
 Lege eerdere kolommen zijn geen probleem. Ontbreekt het overzicht bij een ticket, of
 verandert de scope tijdens de build, werk het bij met `panel ticket <id> --summary -`.
 Ontbreekt het doel van de reeks of de volgorde, vul ze aan: `panel feature <branch>
---goal "…"` en `panel ticket <id> --after <ids>`. Is een ticket gemerged, zeg het Arne en
-markeer het met `panel merged <id>` als hij ja zegt; anders blijft het in zijn lijst.
+--goal "…"` en `panel ticket <id> --after <ids>`. Staat de code van een ticket op `main`,
+zeg het Arne en markeer het met `panel merged <id>` als hij ja zegt (zie "Mergen").
 
 ## Nieuw werk: grillen, spec, tickets
 
@@ -166,4 +166,13 @@ Elk blok is één keer plakken, dus splits, met een label per blok (```commit, `
 3. mergen
 4. worktree en branch opruimen — nooit `--force`, en nooit in hetzelfde blok als de merge
 
-Na de merge, als Arne het zegt: `panel merged <id>`.
+## Mergen
+
+`merged` betekent: de code staat op `main`. De flow is: elke ticket-branch merget in de
+feature-branch (de orchestrator-branch), en die gaat later naar `main`. Een merge in de
+feature-branch is dus nog niet `merged`: post dan in `commit` met `--state done`,
+kopregel `Gemerged in <feature-branch>; nog niet op main.`. `panel merged <id>` pas als
+`git fetch && git merge-base --is-ancestor <commit van het ticket> origin/main` slaagt.
+
+Gaat de feature-branch naar `main`, check dan per ticket van de reeks of zijn code erop
+staat, en stel Arne één lijst voor: "07, 09 en 11 staan op main; als merged markeren?". Na zijn ja: `panel merged <id>` per ticket.

@@ -315,7 +315,7 @@ def main():
         if name == "wait":
             w.add_argument("--timeout", type=duration, default=duration("90m"), help="bv. 90m (default), 2h")
 
-    for name, help_ in (("merged", "ticket als gemerged markeren"), ("remove", "ticket verwijderen"),
+    for name, help_ in (("merged", "ticket als gemerged markeren: pas als de code op main staat"), ("remove", "ticket verwijderen"),
                         ("ping", "lange run: zet de 'stil sinds'-klok van het ticket opnieuw"),
                         ("show", "tonen; zonder id alle tickets, met --repo alleen die repo")):
         sub.add_parser(name, help=help_).add_argument("id", nargs="?")

@@ -208,6 +208,9 @@ Daarom:
   "Delegatie: plannen binnen scope", dan mag de orchestrator zo'n plan goedkeuren.
   Betaalde runs, prod, merges en nieuwe richtingen blijven altijd bij Arne. Posten zelf
   is nooit een go-ahead.
+- **`merged` = op `main`, niet in de feature-branch.** Zie "Mergen" in
+  `roles/orchestrator.md`; alleen de orchestrator zet `panel merged`, en pas als de code
+  van het ticket op `main` staat.
 - **Het ticket is repo + id** (zie "Repo en ticket-id"). In de ticket-worktree laat je
   beide weg; daarbuiten geef je het id op, en buiten de repo ook `--repo`.
 - **Altijd `--by`** met je rol: `planner`, `orchestrator`, `impl`, `review`.
