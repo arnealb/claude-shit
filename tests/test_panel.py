@@ -163,6 +163,22 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(self.send_as_arne("15", "impl", "1 ja, 2 nee", token), 200)
         self.assertEqual(self.unread("15", "impl")[0]["by"], "arne")
 
+    def state(self):
+        return json.loads(urllib.request.urlopen(self.url + "/api/state").read())
+
+    def test_steps_are_set_and_the_arrow_moves(self):
+        r = self.panel("steps", "s1", "--set", "set bouwen · gratis", "proefrun · jouw ja", "afronden")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        t = self.state()["tickets"]["testrepo/s1"]
+        self.assertEqual((t["steps"][1], t["step"]), ("proefrun · jouw ja", 1))
+        self.panel("steps", "s1", "--now", "2")
+        self.assertEqual(self.state()["tickets"]["testrepo/s1"]["step"], 2)
+        self.panel("steps", "s1", "--now", "klaar")
+        self.assertEqual(self.state()["tickets"]["testrepo/s1"]["step"], 4)
+        r = self.panel("steps", "s1", "--now", "9")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("kies 1 tot 3", r.stderr)
+
     def test_for_arne_orders_by_urgency(self):
         def post(tid, col, state, text, signal=None):
             args = ["post", col, tid, "--state", state, "--by", "impl"] + (["--signal", signal] if signal else [])

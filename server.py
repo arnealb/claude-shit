@@ -245,6 +245,24 @@ def unpost(tickets, key, body):
     tickets[key]["updated"] = time.time()
 
 
+def set_steps(t, body):
+    """The steps of a ticket and where it is: `step` is 1-based, len+1 means all done."""
+    if body.get("steps") is not None:
+        steps = [str(s).strip() for s in body["steps"] if str(s).strip()]
+        if not steps or len(steps) > 20 or any(len(s) > 100 for s in steps):
+            raise ValueError("steps: 1 tot 20 stappen, elk max 100 tekens")
+        t["steps"], t["step"] = steps, 1
+    now = body.get("now")
+    if now is not None:
+        steps = t.get("steps") or []
+        if not steps:
+            raise ValueError("now: dit ticket heeft nog geen stappen; zet ze eerst met --set")
+        n = len(steps) + 1 if now == "klaar" else int(now)
+        if not 1 <= n <= len(steps) + 1:
+            raise ValueError(f"now: kies 1 tot {len(steps)}, of 'klaar'")
+        t["step"] = n
+
+
 def apply(state, repo, tid, action, body):
     """Change the state; returns warnings for the caller (only posts have them)."""
     tickets, key = state["tickets"], f"{repo}/{tid}"
@@ -283,6 +301,8 @@ def apply(state, repo, tid, action, body):
         t["merged"] = False
         t["updated"] = now
         return warnings
+    elif action == "steps":
+        set_steps(t, body)
     elif action == "merged":
         t["merged"] = True
     else:

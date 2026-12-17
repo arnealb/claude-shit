@@ -37,6 +37,8 @@ panel unpost <kolom> [<id>] [--nr N | --all]   # default: de laatste post in die
 panel send [<id>] --to impl|review|orch|planner --by <rol> <<'EOF' … EOF   # bericht aan een sessie
 panel inbox [<id>] --to <rol>        # ongelezen berichten tonen en als gelezen markeren
 panel feature <branch> --goal "<reeks en doel in één zin>"
+panel steps [<id>] --set "set bouwen · gratis" "proefrun · ~$0,1 · jouw ja" …   # stappen van het ticket
+panel steps [<id>] --now 2           # de pijl naar stap 2; --now klaar = alles ✓
 panel ticket <id> --after 02,03      # dit ticket wacht op 02 en 03
 panel ping [<id>]                    # lange run: zet de "stil sinds"-klok opnieuw
 panel inbox --for arne               # wat er op Arne wacht, het dringendste eerst
@@ -208,6 +210,10 @@ Daarom:
   "Delegatie: plannen binnen scope", dan mag de orchestrator zo'n plan goedkeuren.
   Betaalde runs, prod, merges en nieuwe richtingen blijven altijd bij Arne. Posten zelf
   is nooit een go-ahead.
+- **Stappen staan bij het ticket, niet in een post.** Het panel toont ze als lijst in de
+  kolom "ticket" (✓ klaar, ▶ nu, ○ nog te doen). Zet ze met `panel steps --set`, en
+  verplaats de pijl met `panel steps --now <nr>` zodra je aan een stap begint. Wie wat
+  doet: zie je rolbestand. Geen `Stappen:`-bullet in posts.
 - **`merged` = op `main`, niet in de feature-branch.** Zie "Mergen" in
   `roles/orchestrator.md`; alleen de orchestrator zet `panel merged`, en pas als de code
   van het ticket op `main` staat.

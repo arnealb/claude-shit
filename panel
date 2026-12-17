@@ -278,6 +278,11 @@ def main():
     t.add_argument("--summary", help="kort overzicht van het ticket in bullets; '-' leest stdin")
     t.add_argument("--after", help="ids van tickets waar dit ticket op wacht, bv. 02,03 ('' wist)")
 
+    st = sub.add_parser("steps", help="de stappen van het ticket zetten, of de pijl verplaatsen")
+    st.add_argument("id", nargs="?")
+    st.add_argument("--set", nargs="+", metavar="STAP", help='alle stappen, bv. "set bouwen · gratis" "proefrun · jouw ja"')
+    st.add_argument("--now", help="nummer van de stap waar we nu zijn (1, 2, …), of 'klaar'")
+
     f = sub.add_parser("feature", help="het doel van een feature-branch (reeks) vastleggen")
     f.add_argument("feature", help="de feature-branch, bv. feat/intent-classifier")
     f.add_argument("--goal", required=True, help="reeks en doel in één zin")
@@ -360,6 +365,11 @@ def main():
             body["ticket_file"] = str(path)
     elif args.cmd == "unpost":
         body = {"col": args.col, "nr": args.nr, "all": args.all}
+    elif args.cmd == "steps":
+        if not args.set and args.now is None:
+            sys.exit("panel: geef --set <stappen…> en/of --now <nr|klaar>")
+        now = args.now if args.now in (None, "klaar") else int(args.now)
+        body = {"steps": args.set, "now": now}
     elif args.cmd == "send":
         if args.by.strip().lower() == "arne":
             sys.exit("panel: --by arne kan niet; alleen Arne zelf antwoordt, vanuit het panel")

@@ -104,9 +104,12 @@ NA:   - Bevinding: terraform plan op nonprod voegt niets toe, verwijdert niets, 
     (`Vraag 3 (stap 3): één groeiende set per merk, v1 blijft staan? → ja`). Het ja/nee
     staat in de chat; ingekort tot "Ja: tag." zegt het niets.
   - Volgorde in de chat: Waarom → Stappen → Vragen → Verwacht → Details.
-- **De plan-post krijgt een bullet `Stappen:`** op één regel, met `← nu`:
-  `Stappen: set bouwen ← nu → proefrun (cent) → volle run ($1–3) → vergelijken → jouw check`.
-  Zet ook later bij elke `--state you`-post in `impl` waar je bent: `Stappen: … → proefrun ← nu → …`.
+- **Jij zet de stappen in het panel,** samen met de plan-post: dezelfde stappen als in
+  de chat, van plan tot afronden, elk kort:
+  `panel steps --set "plan" "set bouwen · gratis" "proefrun · paar cent · jouw ja" "review" "afronden"`.
+  Begin je aan een stap, verplaats dan de pijl: `panel steps --now 3`. Veranderen de
+  stappen (na Arne's antwoord), zet ze opnieuw met `--set` en daarna `--now`. Na je
+  eindrapport doet de orchestrator de rest (review, afronden).
 
 Voorbeeld:
 
@@ -114,7 +117,6 @@ Voorbeeld:
 panel post plan --state you --by impl <<'EOF'
 Plan klaar; wacht op jouw antwoord op 2 vragen voor ik begin te bouwen.
 - Bevinding: de job controleert niet of de data compleet is en rekent soms op halve data
-- Stappen: plan ← nu → controle bouwen (test-first) → lokaal draaien → rapport
 - Verwacht: 2 bestanden in job/, 3 nieuwe tests, geen betaalde run, ~30 min
 - Vraag 1: de job stoppen bij onvolledige data, niet alleen melden? → voorstel: ja, anders foute data
 - Vraag 2: een index tot 14 dagen oud nog gebruiken? → voorstel: ja, hij wordt elke week herbouwd

@@ -309,20 +309,12 @@ function countsHtml(ts) {
   return `<b>${you}</b> wachten op jou · <b>${busy}</b> bezig · ${ts.length} open`;
 }
 
-// The newest "Stappen: a ✓ → b ← nu → c" bullet of any column, as a list.
+// The ticket's steps (`panel steps`): done ✓, the current one ▶, the rest ○.
 function stepsHtml(t) {
-  let best = null;
-  for (const posts of Object.values(t.cols || {}))
-    for (const p of posts)
-      for (const b of p.bullets || [])
-        if (b.startsWith("Stappen:") && (!best || p.ts >= best.ts)) best = {ts: p.ts, text: b};
-  if (!best) return "";
-  const steps = best.text.slice("Stappen:".length).split("→").map(s => s.trim()).filter(Boolean);
-  return `<ol class="steps">${steps.map(s => {
-    const now = s.includes("← nu"), ok = /✓\s*$/.test(s) || /^✓/.test(s);
-    const label = s.replace("← nu", "").replace(/✓/g, "").trim();
-    return `<li class="${now ? "now" : ok ? "ok" : ""}">${inline(label)}</li>`;
-  }).join("")}</ol>`;
+  if (!(t.steps || []).length) return "";
+  const now = t.step || 1;
+  return `<ol class="steps">${t.steps.map((s, i) =>
+    `<li class="${i + 1 < now ? "ok" : i + 1 === now ? "now" : ""}">${inline(s)}</li>`).join("")}</ol>`;
 }
 
 function rowHtml(t) {
