@@ -94,10 +94,12 @@ NA:   - Bevinding: terraform plan op nonprod voegt niets toe, verwijdert niets, 
         Vraag 1 (stap 2, resultaten bewaren): <de keuze in gewone woorden>?
         Ja: <wat er dan gebeurt>. Nee: <wat dan>. → voorstel: ja, want <reden>
 
-    Nummer de vragen 1, 2, 3; geen (a), (b). Arne antwoordt met "1 ja, 2 nee". Ook
-    in de vragen geen namen uit de code (tags, tabellen, commando's, bestanden): zeg
-    wat het doet ("de run krijgt een label 'nog niet definitief'"), de naam mag onder
-    Details.
+    Nummer de vragen 1, 2, 3; geen (a), (b). Arne antwoordt met "1 ja, 2 nee". Namen
+    uit de code mogen in een vraag als ze ingeburgerd zijn: wat Arne zelf gebruikt of
+    al kent (evalkit, UC, golden set, de `Termen:` van het ticket). Een interne naam die
+    hij nog nooit zag (een tag, een flag, een functie, een nieuw bestand) quote je niet:
+    zeg wat het doet ("de run krijgt een label 'nog niet definitief'"); de naam mag
+    onder Details.
   - **In de plan-post staat per vraag alleen de vraag en je voorstel**
     (`Vraag 3 (stap 3): één groeiende set per merk, v1 blijft staan? → ja`). Het ja/nee
     staat in de chat; ingekort tot "Ja: tag." zegt het niets.
