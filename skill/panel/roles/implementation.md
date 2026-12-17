@@ -83,9 +83,19 @@ NA:   - Bevinding: terraform plan op nonprod voegt niets toe, verwijdert niets, 
       3. …
 
   Zoveel stappen als het ticket heeft, elk één regel, met de kost en of Arne ja moet
-  zeggen; `← nu` staat bij de stap waar je bent. Pas daarna komen de vragen, elk met de
-  stap waar ze bij hoort: `Vraag 1 (stap 1, controleset): …`. Neem de stappen over uit
-  het ticket; wijk je ervan af, dan is dat een vraag.
+  zeggen; `← nu` staat bij de stap waar je bent. Neem de stappen over uit het ticket;
+  wijk je ervan af, dan is dat een vraag.
+  - **Een stap is wat Arne ziet gebeuren, in gewone woorden:** "judge na elke run laten
+    meebeoordelen", niet "Fase 1: judge in het register + regressietest". Geen
+    sub-bullets onder een stap, geen namen uit de code (tabellen, tags, hooks, flags).
+    De technische uitwerking komt pas onder **Details**, na de vragen.
+  - **Elke vraag hoort bij een stap en zegt wat er verandert:**
+
+        Vraag 1 (stap 2, resultaten bewaren): <de keuze in gewone woorden>?
+        Ja: <wat er dan gebeurt>. Nee: <wat dan>. → voorstel: ja, want <reden>
+
+    Nummer de vragen 1, 2, 3; geen (a), (b). Arne antwoordt met "1 ja, 2 nee".
+  - Volgorde in de chat: Waarom → Stappen → Vragen → Verwacht → Details.
 - **De plan-post krijgt een bullet `Stappen:`** op één regel, met `← nu`:
   `Stappen: set bouwen ← nu → proefrun (cent) → volle run ($1–3) → vergelijken → jouw check`.
   Zet ook later bij elke `--state you`-post in `impl` waar je bent: `Stappen: … → proefrun ← nu → …`.
