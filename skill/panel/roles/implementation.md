@@ -35,8 +35,10 @@ Elke post moet te begrijpen zijn voor iemand die een dag weg was en de chat niet
    niet alleen bij faseovergangen.
 
 Verder:
-- **Geen term zonder uitleg.** Een naam uit het ticket of de code krijgt een paar
-  woorden erbij: "poort (check of de data compleet is)", niet alleen "poort".
+- **Vaste woorden.** Gebruik de woorden uit `Termen:` in het ticket, en verder gewoon
+  Nederlands. Verzin geen nieuwe namen ("zekere artikels", "frozen"). Moet je toch een
+  naam uit de code gebruiken, zet er een paar woorden bij: "poort (check of de data
+  compleet is)".
 - **Wat Arne niet nodig heeft om te beslissen, gaat naar de chat:** bestanden, imports,
   testnamen. `Details:` is alleen voor één regel paden, commits en aantallen.
 - **Een beslissing is altijd een vraag.** Een voorstel dat Arne moet goedkeuren
@@ -82,9 +84,8 @@ NA:   - Bevinding: terraform plan op nonprod voegt niets toe, verwijdert niets, 
 
   Zoveel stappen als het ticket heeft, elk één regel, met de kost en of Arne ja moet
   zeggen; `← nu` staat bij de stap waar je bent. Pas daarna komen de vragen, elk met de
-  stap waar ze bij hoort: `Vraag 1 (stap 1, controleset): …`. Een term uit het ticket of
-  de code (bv. "sleutel", "v2", "de lat") krijgt bij het eerste gebruik een paar woorden
-  uitleg: "de sleutel (de bestaande scores van Sonnet)".
+  stap waar ze bij hoort: `Vraag 1 (stap 1, controleset): …`. Neem de stappen over uit
+  het ticket; wijk je ervan af, dan is dat een vraag.
 - **De plan-post krijgt een bullet `Stappen:`** op één regel, met `← nu`:
   `Stappen: set bouwen ← nu → proefrun (cent) → volle run ($1–3) → vergelijken → jouw check`.
   Zet ook later bij elke `--state you`-post in `impl` waar je bent: `Stappen: … → proefrun ← nu → …`.

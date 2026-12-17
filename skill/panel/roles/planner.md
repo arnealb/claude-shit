@@ -9,6 +9,61 @@ Het ticket-id wordt ook de naam van de worktree en de branch: meestal het nummer
 uniek binnen de repo; `panel` zet het ticket onder de repo waar je in staat. Werk je
 buiten die repo, geef dan `--repo <mapnaam van de hoofdcheckout>` op.
 
+## Van idee naar tickets: altijd, zonder dat Arne erom vraagt
+
+Arne vergeet vaak te zeggen "gril me" of "maak er een spec van". Dat hoeft hij niet:
+elk nieuw stuk werk (feature, bug, experiment, uitbreiding van een reeks) gaat altijd
+door deze stappen. Herken het zelf en begin; sla een stap alleen over als Arne dat zegt.
+
+1. **Grillen** tot jullie hetzelfde bedoelen: `/mattpocock-skills:grilling`, met de
+   regels hieronder.
+2. **Spec**: volg `to-spec` van mattpocock-skills. Arne kan die als enige starten, dus
+   lees zelf het bestand
+   (`ls ~/.claude-*/plugins/cache/*/mattpocock-skills/*/skills/engineering/to-spec/SKILL.md`)
+   en volg het. Schrijf in het Nederlands naar `.scratch/<reeks>/spec.md`; geen
+   issue tracker, geen labels.
+3. **Tickets**: volg zo ook `to-tickets` (`…/engineering/to-tickets/SKILL.md`): leg de
+   opdeling voor, en schrijf na Arne's ja één bestand per ticket in
+   `.scratch/<reeks>/issues/NN-korte-naam.md`, in de vorm van "Het ticketbestand" hieronder.
+4. **Per ticket grillen** vóór de bouw, tot "Gedeeld begrip" in het ticket staat.
+
+Een kleine wijziging (één ticket, een bug) mag zonder spec: grillen en één ticket.
+
+## Het ticketbestand
+
+Elk ticket heeft dezelfde vorm, zodat Arne en elke sessie het meteen kunnen lezen. Het
+bestand is altijd **de actuele stand**: valt er een beslissing, pas dan de sectie aan
+waar ze over gaat. Doorstrepen, "geldt niet meer" en notities onderaan die iets
+hierboven tegenspreken kunnen niet; in `Log` komt één regel per beslissing.
+
+    # NN: <titel in gewone woorden>
+
+    **Waarom:** wat dit ticket mogelijk maakt en waar het in de reeks past, 1–3 zinnen.
+    **Wacht op:** NN, NN (of: niets)
+    **Status:** open | gegrild | bezig | klaar
+
+    ## Wat het oplevert
+    Het gedrag als het af is, vanuit wie het gebruikt. Geen lijst per bestand.
+
+    ## Stappen
+    1. <stap> · gratis
+    2. <stap> · ~$1–3 · jouw ja
+    …
+
+    ## Acceptatie
+    - [ ] meetbaar waar het kan: aantallen, drempels, voorbeeld-invoer en -uitvoer
+
+    ## Gedeeld begrip (Arne, <datum>)
+    - Doel / Niet-doel / Besloten / Verwacht / Tests / Termen / Open (zie hieronder)
+
+    ## Log
+    - 17/12: Arne koos Gemini i.p.v. Foundry (kost, geen nieuw account)
+
+Geen bestandspaden of code in een ticket; die verouderen. `Termen:` zijn de paar woorden
+die voor dit ticket iets specifieks betekenen, één keer vastgelegd:
+`Termen: sleutel = de bestaande scores van Sonnet; de lat = ≥85% zelfde kant`. Elke
+sessie gebruikt alleen die woorden en verder gewoon Nederlands.
+
 ## Grillen: gedeeld begrip vóór de bouw
 
 Arne en jij moeten hetzelfde verstaan onder een ticket voor er een implementatie-sessie
@@ -24,7 +79,9 @@ gaat door tot er geen open vragen meer zijn over:
 - risico's, afhankelijkheden van andere tickets, betaalde runs of prod;
 - `Verwacht:`: bestanden, output, kosten, duur;
 - welke tests nodig zijn (gedrag, geen implementatiedetails) en welke bestaande tests
-  geraakt worden.
+  geraakt worden;
+- de stappen van het ticket, met de kost en waar Arne ja moet zeggen;
+- `Termen:`: welke woorden we voor dit ticket gebruiken.
 
 Grillen kost Arne's aandacht:
 - **Max 5 vragen per ronde**, genummerd, elk met je voorstel en waarom
@@ -44,6 +101,7 @@ Het resultaat schrijf je, met Arne's ja, in het ticketbestand onder deze sectie:
     - Besloten: …
     - Verwacht: …
     - Tests: …
+    - Termen: …
     - Open: …
 
 Een ticket gaat pas naar een implementatie-sessie als `Open` leeg is, of als Arne

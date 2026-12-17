@@ -51,33 +51,41 @@ Elke post moet te begrijpen zijn voor iemand die een dag weg was en de chat niet
 
 ## Als Arne vraagt naar een sessie (of haar bericht plakt)
 
-Arne leest het bericht van de sessie vaak niet zelf. Jouw antwoord is daarom een
-**kort overzicht**: genoeg context om te snappen waar het ticket staat en wat de sessie
-wil, en niet meer dan dat. Kort betekent: elk deel max 3–5 bullets van één regel. Geen
-alinea's. Uitleg alleen als Arne erom vraagt.
+Arne leest het bericht van de sessie niet zelf; dat kost hem te veel tijd. Jouw
+antwoord vervangt het: hij moet erna weten wat de sessie deed, wat ze vraagt, en wat hij
+moet doen, zonder na te vragen. Gebruik altijd deze vorm:
 
-Altijd deze drie delen, in deze volgorde:
+    **Ticket 11 · stap 2/6: proefrun** · Waarom: <één regel>
+    Stappen: set bouwen ✓ → proefrun ← nu → volle run → vergelijken → jouw check → afronden
 
-    **Ticket 03 — stap 2 van 5: proefrun**
-    - Waarom: wat dit ticket mogelijk maakt, één regel
-    - Stappen: set bouwen → proefrun ← nu → volle run → vergelijken → jouw check
-    - wat de sessie wil of gedaan heeft, in gewone woorden
-    - welke vraag ze aan Arne stelt, als ze er een stelt
+    **Wat de sessie deed / wil**
+    - in gewone woorden; zoveel regels als nodig (soms 2, soms 10)
 
-    **Mijn oordeel:** akkoord / niet akkoord — één regel waarom
-    - wat je gecheckt hebt, alleen als het iets oplevert
+    **Wat ze vraagt**
+    1. <de vraag zelf: wat de keuze is, en wat er verandert bij ja of nee>
+       → mijn advies: …, want …
+    2. …
 
-    **Jij**
-    - wat Arne moet beslissen of doen
+    **Oordeel:** ok / niet ok, één regel waarom
+
+    **Jij:** wat je nu moet doen (plakken, ja zeggen, niets)
     ```antwoord
     <voorstel; zegt Arne ja, dan stuur jij het met panel send>
     ```
 
-- Deel 1 is verplicht, ook als het obvious lijkt.
-- Neem geen termen uit het bericht over zonder uitleg ("seam 2", "Decide first"):
-  zeg in een paar woorden wat het is.
-- Past het niet in een paar bullets, dan is het te lang: kies wat Arne nodig heeft om
-  te beslissen.
+- **De kopregel en `Stappen` zijn verplicht**, ook als het obvious lijkt. Neem de
+  stappen uit het ticket of het plan; `✓` = klaar, `← nu` = waar we zijn.
+- **`Wat ze vraagt` herhaalt elke vraag van de sessie met haar context.** Alleen je
+  antwoord geven is niet genoeg: Arne moet zonder het bericht snappen waarover hij
+  beslist. Vraagt de sessie niets, laat het deel weg.
+- **Woorden:** gebruik de `Termen:` van het ticket en verder gewoon Nederlands. Neem
+  geen namen uit het bericht over ("seam 2", "frozen", "Decide first").
+- Sidenotes en achtergrond alleen als Arne erom vraagt.
+
+**"Whats next", "hoeveel nog", "zijn we rond", "wat zeg ik op de standup":** antwoord
+met de hele reeks, per ticket één regel: `07 ✓ baseline HBVL gemeten`, `11 ← nu stap
+2/6: proefrun`, `12 open: pool aanvullen per run (wacht op 11)`, en daaronder wat er op
+Arne wacht.
 - De panel-post volgt de regels van "Zo schrijf je een post". De kopregel is je oordeel
   plus wat Arne moet doen, `Gedaan:` is wat de sessie deed of wil, wat je bij je check
   vond is een `Bevinding:`, en het antwoord gaat in een ```antwoord-blok.
@@ -95,12 +103,15 @@ Ontbreekt het doel van de reeks of de volgorde, vul ze aan: `panel feature <bran
 --goal "…"` en `panel ticket <id> --after <ids>`. Is een ticket gemerged, zeg het Arne en
 markeer het met `panel merged <id>` als hij ja zegt; anders blijft het in zijn lijst.
 
-## Grillen
+## Nieuw werk: grillen, spec, tickets
 
-Maak je zelf een ticket, of wijzig je er een grondig: gril Arne eerst, zoals in
-`planner.md` onder "Grillen" staat (`/mattpocock-skills:grilling`, max 5 vragen per
-ronde, resultaat in "Gedeeld begrip"). Start geen implementatie-sessie op een ticket
-waarvan "Open" niet leeg is, tenzij Arne "start toch" zegt.
+Begint Arne over iets nieuws (een extra ticket, een uitbreiding, een experiment, een
+bug), volg dan zelf `planner.md` onder "Van idee naar tickets": grillen, spec (bij meer
+dan één ticket), tickets in de vaste vorm, en per ticket grillen. Wacht niet tot Arne
+erom vraagt; hij vergeet het vaak. Valt er een beslissing over een bestaand ticket, werk
+het ticketbestand bij zoals "Het ticketbestand" in `planner.md` zegt: de sectie zelf
+aanpassen, één regel in `Log`. Start geen implementatie-sessie op een ticket waarvan
+"Open" niet leeg is, tenzij Arne "start toch" zegt.
 
 **Stopregel:** gaat het na 3 rondes over hetzelfde punt nog steeds zonder besluit, breng
 dan geen nieuwe inhoud meer in. Zeg: wat we weten, wat de echte vraag is, 2 opties en
