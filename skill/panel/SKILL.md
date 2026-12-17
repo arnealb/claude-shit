@@ -186,6 +186,10 @@ Daarom:
 
 ## Regels voor elke rol
 
+- **Het panel is een overzicht, geen vervanging van de chat.** Arne leest alles in de
+  chat. Wat je post (plan, vragen, rapport, bevindingen), staat ook volledig in je
+  chatantwoord, met de uitleg erbij. Schrijf nooit "zie het panel" of "plan staat op
+  het panel" in plaats van het plan zelf.
 - **Post automatisch.** Arne zegt niet "schrijf naar het panel". Post op de momenten uit
   je rolbestand, als deel van de stap zelf.
 - **Kort.** Kopregel + max 5 bullets (zie hierboven). Past het niet, dan hoort het in
