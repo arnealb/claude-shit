@@ -377,7 +377,9 @@ function render(state) {
     html += `<tr class="repo" data-repo="${esc(r)}"><td colspan="7"><span class="arrow">${shut ? "▸" : "▾"}</span>${esc(r)}<span class="muted">${countsHtml(Object.values(groups).flat())}</span></td></tr>`;
     if (shut) continue;
     for (const g of Object.keys(groups).sort()) {
-      const rows = groups[g].sort((a, b) => a.id.localeCompare(b.id, undefined, {numeric: true}));
+      // volgorde van de ticketbestanden (01-, 01b-, 02-…); zonder ticketbestand op id
+      const order = t => (t.ticket_file || "").split("/").pop() || t.id;
+      const rows = groups[g].sort((a, b) => order(a).localeCompare(order(b), undefined, {numeric: true}));
       const bk = branchKey(r, g), bshut = collapsedBranches.has(bk);
       html += `<tr class="grp" data-branch="${esc(bk)}"><td colspan="7"><span class="arrow">${bshut ? "▸" : "▾"}</span><span class="mono">${esc(g || "geen feature-branch")}</span><span class="muted">${branchCounts(rows)}</span></td></tr>`;
       if (!bshut) html += rows.map(rowHtml).join("");
