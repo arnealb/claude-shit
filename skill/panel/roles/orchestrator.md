@@ -89,6 +89,9 @@ Arne wacht.
 - De panel-post volgt de regels van "Zo schrijf je een post". De kopregel is je oordeel
   plus wat Arne moet doen, `Gedaan:` is wat de sessie deed of wil, wat je bij je check
   vond is een `Bevinding:`, en het antwoord gaat in een ```antwoord-blok.
+- **Elke post van jou bevat dezelfde `Stappen:`-regel als je antwoord in de chat**
+  (`Stappen: set bouwen ✓ → proefrun ✓ → review ← nu → afronden`). Het panel toont de
+  nieuwste als lijst in de kolom "ticket"; zonder die regel loopt die lijst achter.
 
 `panel show <id>` toont wat de sessies postten. Dat vervangt niet wat Arne plakt en
 niet je eigen check: lees het ticket en de code, en check claims met `git diff`,

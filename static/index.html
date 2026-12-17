@@ -46,6 +46,11 @@ tr.grp td .muted{font-weight:400;margin-left:8px}
 td.tk .id{font-weight:600}
 td.tk .file,td.tk .upd{font-size:11px;color:var(--muted);margin-top:3px}
 .tksum{margin-top:8px;color:var(--text)}
+.steps{margin:8px 0 0;padding:0;list-style:none;font-size:12px}
+.steps li{padding-left:18px;position:relative;color:var(--muted)}
+.steps li::before{content:"○";position:absolute;left:2px}
+.steps li.ok{color:var(--text)} .steps li.ok::before{content:"✓";color:#3a8a3a}
+.steps li.now{color:var(--text);font-weight:600} .steps li.now::before{content:"▶";color:var(--you)}
 .tksum ul{margin:0;padding-left:16px}
 .tksum p{margin:0 0 4px}
 
@@ -304,12 +309,29 @@ function countsHtml(ts) {
   return `<b>${you}</b> wachten op jou · <b>${busy}</b> bezig · ${ts.length} open`;
 }
 
+// The newest "Stappen: a ✓ → b ← nu → c" bullet of any column, as a list.
+function stepsHtml(t) {
+  let best = null;
+  for (const posts of Object.values(t.cols || {}))
+    for (const p of posts)
+      for (const b of p.bullets || [])
+        if (b.startsWith("Stappen:") && (!best || p.ts >= best.ts)) best = {ts: p.ts, text: b};
+  if (!best) return "";
+  const steps = best.text.slice("Stappen:".length).split("→").map(s => s.trim()).filter(Boolean);
+  return `<ol class="steps">${steps.map(s => {
+    const now = s.includes("← nu"), ok = /✓\s*$/.test(s) || /^✓/.test(s);
+    const label = s.replace("← nu", "").replace(/✓/g, "").trim();
+    return `<li class="${now ? "now" : ok ? "ok" : ""}">${inline(label)}</li>`;
+  }).join("")}</ol>`;
+}
+
 function rowHtml(t) {
   const cur = currentCol(t);
   const file = t.ticket_file ? `<div class="file mono" title="${esc(t.ticket_file)}">${esc(t.ticket_file.split("/").pop())}</div>` : "";
   return `<tr>
     <td class="tk"><div class="id mono">${esc(t.id)}</div><div>${esc(t.title || "")}</div>${file}
       ${t.summary ? `<div class="tksum">${md(t.summary)}</div>` : ""}
+      ${stepsHtml(t)}
       <div class="upd">bijgewerkt ${ago(t.updated)}</div></td>
     ${COLUMNS.map(c => cellHtml(key(t), c, t.cols[c], c === cur)).join("")}</tr>`;
 }
