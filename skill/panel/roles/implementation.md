@@ -104,12 +104,10 @@ NA:   - Bevinding: terraform plan op nonprod voegt niets toe, verwijdert niets, 
     (`Vraag 3 (stap 3): één groeiende set per merk, v1 blijft staan? → ja`). Het ja/nee
     staat in de chat; ingekort tot "Ja: tag." zegt het niets.
   - Volgorde in de chat: Waarom → Stappen → Vragen → Verwacht → Details.
-- **Jij zet de stappen in het panel,** samen met de plan-post: dezelfde stappen als in
-  de chat, van plan tot afronden, elk kort:
-  `panel steps --set "plan" "set bouwen · gratis" "proefrun · paar cent · jouw ja" "review" "afronden"`.
-  Begin je aan een stap, verplaats dan de pijl: `panel steps --now 3`. Veranderen de
-  stappen (na Arne's antwoord), zet ze opnieuw met `--set` en daarna `--now`. Na je
-  eindrapport doet de orchestrator de rest (review, afronden).
+- **De pijl in het panel verplaats jij,** zodra je aan een stap begint:
+  `panel steps --now 3` (`panel show` toont de stappen). De stappen zelf zet de
+  orchestrator; zet ze niet met `--set`. Wijken jouw stappen af van die in het panel,
+  zeg het in je plan als vraag; de orchestrator past ze aan.
 
 Voorbeeld:
 

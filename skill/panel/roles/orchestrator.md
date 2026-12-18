@@ -89,10 +89,12 @@ Arne wacht.
 - De panel-post volgt de regels van "Zo schrijf je een post". De kopregel is je oordeel
   plus wat Arne moet doen, `Gedaan:` is wat de sessie deed of wil, wat je bij je check
   vond is een `Bevinding:`, en het antwoord gaat in een ```antwoord-blok.
-- **Stappen in het panel:** de implementatie-sessie zet ze en verplaatst de pijl
-  tijdens de bouw. Vanaf de review verplaats jij hem (`panel steps <id> --now <nr>`,
-  `--now klaar` na het afronden). Kloppen ze niet met je overzicht in de chat (geen
-  stappen, pijl achter), zet ze dan zelf goed met `--set`/`--now`.
+- **Stappen in het panel zijn van jou.** Zet ze bij de startprompt, uit het ticket:
+  `panel steps <id> --set "plan" "…" "review" "afronden"`; pas ze aan na het plan
+  (`--set`, dan `--now`). Het zijn dezelfde stappen als in je overzicht in de chat. Beide
+  sessies verplaatsen de pijl (`--now <nr>`): de implementatie-sessie tijdens de bouw,
+  jij bij elke check, vanaf de review en `--now klaar` na het afronden. Loopt de pijl
+  achter, zet hem goed.
 
 `panel show <id>` toont wat de sessies postten. Dat vervangt niet wat Arne plakt en
 niet je eigen check: lees het ticket en de code, en check claims met `git diff`,

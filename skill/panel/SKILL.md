@@ -212,8 +212,8 @@ Daarom:
   is nooit een go-ahead.
 - **Stappen staan bij het ticket, niet in een post.** Het panel toont ze als lijst in de
   kolom "ticket" (✓ klaar, ▶ nu, ○ nog te doen). Zet ze met `panel steps --set`, en
-  verplaats de pijl met `panel steps --now <nr>` zodra je aan een stap begint. Wie wat
-  doet: zie je rolbestand. Geen `Stappen:`-bullet in posts.
+  verplaats de pijl met `panel steps --now <nr>` zodra je aan een stap begint. De
+  orchestrator zet de stappen; iedereen mag de pijl verplaatsen. Geen `Stappen:`-bullet in posts.
 - **`merged` = op `main`, niet in de feature-branch.** Zie "Mergen" in
   `roles/orchestrator.md`; alleen de orchestrator zet `panel merged`, en pas als de code
   van het ticket op `main` staat.
